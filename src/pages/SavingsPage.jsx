@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { P, COLORS } from '../constants/palette';
-import { inp, btn, danBtn } from '../constants/styles';
+import { inp, btn } from '../constants/styles';
 import { today, fmt, genId } from '../utils/helpers';
-import { Card, Sec, FL, G2, G3 } from '../components/ui';
+import { FL, G2, PageHeader, Stats, Stat, TwoCol, Panel, EmptyState, DelBtn, AddForm, Lead } from '../components/ui';
 import { PieChart, Legend, ChartRow, ProgressBar } from '../components/charts';
 
 export default function SavingsPage({user,sharedData,setSharedData}) {
@@ -24,55 +24,68 @@ export default function SavingsPage({user,sharedData,setSharedData}) {
   const remove=id=>setGoals(g=>g.filter(x=>x.id!==id));
   const pieData=goals.map((g,i)=>({label:g.name,value:g.target,color:COLORS[i%COLORS.length]}));
 
+  const [open,setOpen]=useState(goals.length===0);
+  const totalSaved=goals.reduce((s,g)=>s+g.saved,0), totalTarget=goals.reduce((s,g)=>s+g.target,0);
+  const reached=goals.filter(g=>g.saved>=g.target).length;
+
   return (
     <div>
-      <h2 style={{color:P.navy,fontFamily:"Georgia,serif",marginBottom:14}}>🎯 Savings Goals</h2>
-
-      {goals.length>0&&<Card><Sec>Goals overview</Sec><ChartRow pie={<PieChart data={pieData} size={130}/>} legend={<Legend data={pieData}/>}/></Card>}
-
-      {goals.map((g,i)=>{
-        const pct=Math.min(100,Math.round(g.saved/g.target*100));
-        const done=g.saved>=g.target;
-        const daysLeft=g.deadline?Math.ceil((new Date(g.deadline)-new Date(today()))/86400000):null;
-        return <Card key={g.id} style={{border:done?"1.5px solid #1a7a4a":"1px solid "+P.lightBlue}}>
-          <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:8,marginBottom:8}}>
-            <div style={{flex:1}}>
-              <div style={{fontWeight:700,color:P.navy,fontSize:14}}>{done?"🎉 ":""}{g.name}</div>
-              <div style={{fontSize:11,color:P.muted}}>{g.category}{g.deadline?` · Deadline: ${fmt(g.deadline)}`:""}</div>
-              {g.notes&&<div style={{fontSize:11,color:P.muted}}>{g.notes}</div>}
-            </div>
-            <div style={{textAlign:"right",flexShrink:0}}>
-              <div style={{fontWeight:700,color:P.blue,fontSize:14}}>NPR {g.saved.toLocaleString()} / {g.target.toLocaleString()}</div>
-              <div style={{fontSize:11,color:pct>=100?P.success:P.muted}}>{pct}% reached</div>
-            </div>
-            <button style={danBtn} onClick={()=>remove(g.id)}>✕</button>
+      <PageHeader e="🎯" title="Savings Goals" subtitle="Save together for festivals, appliances, travel and more."/>
+      <Stats cols={3}>
+        <Stat e="💰" label="Saved so far" value={`NPR ${totalSaved.toLocaleString()}`} t="green"/>
+        <Stat e="🎯" label="Total target" value={`NPR ${totalTarget.toLocaleString()}`} t="blue"/>
+        <Stat e="🎉" label="Goals reached" value={`${reached} / ${goals.length}`} t="purple"/>
+      </Stats>
+      <TwoCol
+        main={<>
+          <AddForm title="New Goal" hint="Festival fund, new fridge…" open={open} onToggle={()=>setOpen(o=>!o)} onSubmit={add} submitLabel="Create Goal">
+            <G2>
+              <div><FL>Goal Name</FL><input style={inp} placeholder="Festival fund…" value={form.name} onChange={e=>setForm(f=>({...f,name:e.target.value}))}/></div>
+              <div><FL>Category</FL><select style={inp} value={form.category} onChange={e=>setForm(f=>({...f,category:e.target.value}))}><option>Festival</option><option>Appliance</option><option>Travel</option><option>Education</option><option>Emergency</option><option>Other</option></select></div>
+              <div><FL>Target (NPR)</FL><input type="number" style={inp} placeholder="50000" value={form.target} onChange={e=>setForm(f=>({...f,target:e.target.value}))}/></div>
+              <div><FL>Already Saved (NPR)</FL><input type="number" style={inp} placeholder="10000" value={form.saved} onChange={e=>setForm(f=>({...f,saved:e.target.value}))}/></div>
+              <div><FL>Deadline (optional)</FL><input type="date" style={inp} value={form.deadline} onChange={e=>setForm(f=>({...f,deadline:e.target.value}))}/></div>
+              <div><FL>Notes</FL><input style={inp} placeholder="Notes…" value={form.notes} onChange={e=>setForm(f=>({...f,notes:e.target.value}))}/></div>
+            </G2>
+          </AddForm>
+          {goals.length===0 && <EmptyState e="🎯" title="No savings goals yet" text="Create a goal above and track every contribution."/>}
+          <div className="kk-card-grid">
+          {goals.map((g,i)=>{
+            const pct=Math.min(100,Math.round(g.saved/g.target*100));
+            const done=g.saved>=g.target;
+            const daysLeft=g.deadline?Math.ceil((new Date(g.deadline)-new Date(today()))/86400000):null;
+            return <Panel key={g.id} style={{margin:0,borderColor:done?"#9fd6b7":P.line}}>
+              <div style={{display:"flex",alignItems:"flex-start",gap:12,marginBottom:12}}>
+                <Lead e={done?"🎉":"🎯"} t={done?"green":"blue"}/>
+                <div style={{flex:1,minWidth:0}}>
+                  <div style={{fontWeight:800,color:P.navy,fontSize:15}}>{g.name}</div>
+                  <div style={{fontSize:12,color:P.muted}}>{g.category}{g.deadline?` · Deadline: ${fmt(g.deadline)}`:""}</div>
+                  {g.notes&&<div style={{fontSize:12,color:P.muted}}>{g.notes}</div>}
+                </div>
+                <DelBtn onClick={()=>remove(g.id)} label="Delete goal"/>
+              </div>
+              <div style={{display:"flex",alignItems:"baseline",justifyContent:"space-between",marginBottom:6}}>
+                <span style={{fontWeight:800,color:P.blue,fontSize:16}}>NPR {g.saved.toLocaleString()} <span style={{fontWeight:500,color:P.muted,fontSize:12.5}}>/ {g.target.toLocaleString()}</span></span>
+                <span style={{fontSize:12,fontWeight:700,color:pct>=100?P.success:P.muted}}>{pct}% reached</span>
+              </div>
+              <ProgressBar pct={pct} color={done?P.success:COLORS[i%COLORS.length]} height={10}/>
+              {daysLeft!==null&&<div style={{fontSize:11.5,color:daysLeft<0?P.danger:P.muted,marginTop:6}}>{daysLeft>0?`${daysLeft} days left`:daysLeft===0?"Due today!":"Deadline passed"}</div>}
+              {!done&&<div style={{display:"flex",gap:6,marginTop:12}}>
+                {[500,1000,5000].map(a=><button key={a} className="kk-btn-quiet" style={{padding:"6px 10px",fontSize:12}} onClick={()=>setGoals(gs=>gs.map(x=>x.id===g.id?{...x,saved:x.saved+a,history:[...(x.history||[]),{date:today(),amount:a,by:user.name}]}:x))}>+ {a.toLocaleString()}</button>)}
+              </div>}
+            </Panel>;
+          })}
           </div>
-          <ProgressBar pct={pct} color={done?P.success:COLORS[i%COLORS.length]} height={10}/>
-          {daysLeft!==null&&<div style={{fontSize:10,color:P.muted,marginTop:3}}>{daysLeft>0?`${daysLeft} days left`:daysLeft===0?"Due today!":"Deadline passed"}</div>}
-        </Card>;
-      })}
-
-      <Card>
-        <Sec>+ New Goal</Sec>
-        <G2>
-          <div><FL>Goal Name</FL><input style={inp} placeholder="Festival fund…" value={form.name} onChange={e=>setForm(f=>({...f,name:e.target.value}))}/></div>
-          <div><FL>Category</FL><select style={inp} value={form.category} onChange={e=>setForm(f=>({...f,category:e.target.value}))}><option>Festival</option><option>Appliance</option><option>Travel</option><option>Education</option><option>Emergency</option><option>Other</option></select></div>
-          <div><FL>Target (NPR)</FL><input type="number" style={inp} placeholder="50000" value={form.target} onChange={e=>setForm(f=>({...f,target:e.target.value}))}/></div>
-          <div><FL>Already Saved (NPR)</FL><input type="number" style={inp} placeholder="10000" value={form.saved} onChange={e=>setForm(f=>({...f,saved:e.target.value}))}/></div>
-          <div><FL>Deadline (optional)</FL><input type="date" style={inp} value={form.deadline} onChange={e=>setForm(f=>({...f,deadline:e.target.value}))}/></div>
-          <div><FL>Notes</FL><input style={inp} placeholder="Notes…" value={form.notes} onChange={e=>setForm(f=>({...f,notes:e.target.value}))}/></div>
-        </G2>
-        <button style={btn} onClick={add}>Create Goal</button>
-      </Card>
-
-      {goals.length>0&&<Card>
-        <Sec>Add Contribution</Sec>
-        <G3>
-          <div><FL>Goal</FL><select style={inp} value={contrib.goalId} onChange={e=>setContrib(c=>({...c,goalId:e.target.value}))}><option value="">Select…</option>{goals.map(g=><option key={g.id} value={g.id}>{g.name}</option>)}</select></div>
-          <div><FL>Amount (NPR)</FL><input type="number" style={inp} placeholder="500" value={contrib.amount} onChange={e=>setContrib(c=>({...c,amount:e.target.value}))}/></div>
-          <div style={{display:"flex",alignItems:"flex-end"}}><button style={btn} onClick={addContrib}>Add</button></div>
-        </G3>
-      </Card>}
+        </>}
+        side={<>
+          {goals.length>0&&<Panel e="💰" title="Add Contribution">
+            <div style={{marginBottom:10}}><FL>Goal</FL><select style={inp} value={contrib.goalId} onChange={e=>setContrib(c=>({...c,goalId:e.target.value}))}><option value="">Select…</option>{goals.map(g=><option key={g.id} value={g.id}>{g.name}</option>)}</select></div>
+            <div style={{marginBottom:12}}><FL>Amount (NPR)</FL><input type="number" style={inp} placeholder="500" value={contrib.amount} onChange={e=>setContrib(c=>({...c,amount:e.target.value}))}/></div>
+            <button style={{...btn,width:"100%"}} onClick={addContrib}>Add</button>
+          </Panel>}
+          {goals.length>0&&<Panel e="📊" title="Goals overview"><ChartRow pie={<PieChart data={pieData} size={120}/>} legend={<Legend data={pieData}/>}/></Panel>}
+        </>}
+      />
     </div>
   );
 }

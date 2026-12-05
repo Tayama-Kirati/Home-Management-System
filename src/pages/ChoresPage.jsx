@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { P, COLORS } from '../constants/palette';
-import { inp, btn, danBtn } from '../constants/styles';
+import { inp, btn } from '../constants/styles';
 import { CATEGORIES, catOf, slotOf, TIME_SLOTS } from '../constants/chores';
 import { genId } from '../utils/helpers';
 import { getMembers, weekStart, weekDates, shiftDays, fmtShort, isoLocal } from '../utils/choreAI';
-import { Card, Sec, FL, Badge, Tabs } from '../components/ui';
+import { Card, Sec, FL, Badge, Tabs, PageHeader, Stats, Stat, AddForm, EmptyState, DelBtn, Pills, Ico, T } from '../components/ui';
 import { PieChart } from '../components/charts';
-import { Chip, Avatar, Empty } from '../components/chores/shared';
+import { Avatar, Empty } from '../components/chores/shared';
 import ChoreLibrary from '../components/chores/ChoreLibrary';
 import Routines from '../components/chores/Routines';
 import MemberPrefs from '../components/chores/MemberPrefs';
@@ -18,6 +18,7 @@ export default function ChoresPage({ user, users, sharedData, setSharedData }) {
   const [tab,setTab] = useState("board");
   const [week,setWeek] = useState(weekStart());
   const [view,setView] = useState("day");
+  const [addOpen,setAddOpen] = useState(false);
   const [form,setForm] = useState({ name:"", assignedTo:user.id, date:isoLocal(new Date()), category:"Cleaning", minutes:15, timeOfDay:"Anytime" });
 
   const slice = key => [sharedData[key] || [], fn => setSharedData(d => ({ ...d, [key]: typeof fn==="function" ? fn(d[key]||[]) : fn }))];
@@ -63,24 +64,23 @@ export default function ChoresPage({ user, users, sharedData, setSharedData }) {
   const choreItem = (c, showWho=true) => {
     const cat = catOf(c.category);
     return (
-      <div style={{display:"flex",alignItems:"center",gap:8,padding:"7px 10px",marginBottom:5,borderRadius:10,
-        background:c.done?"#f0faf5":"#fff",border:`1px solid ${c.done?"#b6e4cc":P.lightBlue}`}}>
-        <input type="checkbox" checked={c.done} onChange={()=>toggle(c)} style={{width:15,height:15,accentColor:P.blue,cursor:"pointer",flexShrink:0}}/>
+      <div className="kk-chore" style={{background:c.done?"#f3faf6":"#fff",borderColor:c.done?"#cbe9d8":P.line,borderLeftColor:c.done?P.success:cat.color}}>
+        <input type="checkbox" className="kk-check" checked={c.done} onChange={()=>toggle(c)} aria-label={`Mark ${c.name} done`}/>
         <div style={{flex:1,minWidth:0}}>
-          <div style={{fontSize:12.5,fontWeight:700,color:c.done?P.muted:P.navy,textDecoration:c.done?"line-through":"none"}}>{cat.icon} {c.name}</div>
-          <div style={{fontSize:10.5,color:P.muted}}>
-            {slotOf(c.timeOfDay).icon} {c.timeOfDay||"Anytime"}{c.minutes?` · ${c.minutes}m`:""}{c.routineName?` · ${c.routineName}`:""}{c.doneBy?` · ✓ ${c.doneBy}`:""}
+          <div style={{fontSize:13.5,fontWeight:700,color:c.done?P.muted:P.navy,textDecoration:c.done?"line-through":"none",display:"flex",alignItems:"center",gap:6}}><Ico e={cat.icon} style={{color:cat.color}}/> {c.name}</div>
+          <div style={{fontSize:11.5,color:P.muted,display:"flex",alignItems:"center",gap:4,flexWrap:"wrap",marginTop:2}}>
+            <Ico e={slotOf(c.timeOfDay).icon}/> {c.timeOfDay||"Anytime"}{c.minutes?` · ${c.minutes}m`:""}{c.routineName?` · ${c.routineName}`:""}{c.doneBy?` · ✓ ${c.doneBy}`:""}
           </div>
-          {c.reason && !c.done && <div style={{fontSize:10.5,color:P.purple}} title="Why Smart Assign picked this person">💡 {c.reason}</div>}
+          {c.reason && !c.done && <div style={{fontSize:10.5,color:P.purple}} title="Why Smart Assign picked this person"><Ico e="💡" size={12}/> {c.reason}</div>}
         </div>
         {showWho && (
           <select value={c.assignedTo||""} onChange={e=>reassign(c.id,e.target.value)} title="Reassign"
-            style={{...inp,width:"auto",padding:"3px 6px",fontSize:11,borderRadius:8}}>
+            style={{...inp,width:"auto",padding:"5px 8px",fontSize:12,borderRadius:8}}>
             <option value="">Unassigned</option>
             {members.map(m=><option key={m.id} value={m.id}>{m.name.split(" ")[0]}</option>)}
           </select>
         )}
-        <button style={{...danBtn,padding:"3px 8px",fontSize:11}} onClick={()=>remove(c.id)}>✕</button>
+        <DelBtn onClick={()=>remove(c.id)} label="Delete chore"/>
       </div>
     );
   };
@@ -88,32 +88,35 @@ export default function ChoresPage({ user, users, sharedData, setSharedData }) {
   const board = (
     <div>
       <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:14,flexWrap:"wrap"}}>
-        <button style={{...btn,padding:"6px 12px",background:"#fff",color:P.navy,border:`1px solid ${P.lightBlue}`}} onClick={()=>setWeek(w=>shiftDays(w,-7))}>‹</button>
+        <button className="kk-navbtn" aria-label="Previous week" onClick={()=>setWeek(w=>shiftDays(w,-7))}>‹</button>
         <div style={{fontWeight:800,color:P.navy,fontSize:14,minWidth:150,textAlign:"center"}}>
           {week===weekStart() ? "This week" : `Week of ${fmtShort(week)}`}<div style={{fontSize:11,color:P.muted,fontWeight:500}}>{fmtShort(week)} – {fmtShort(shiftDays(week,6))}</div>
         </div>
-        <button style={{...btn,padding:"6px 12px",background:"#fff",color:P.navy,border:`1px solid ${P.lightBlue}`}} onClick={()=>setWeek(w=>shiftDays(w,7))}>›</button>
-        <div style={{marginLeft:"auto",display:"flex",gap:5}}>
-          {[["day","By day"],["person","By person"],["mine","My chores"]].map(([id,l]) => <Chip key={id} active={view===id} onClick={()=>setView(id)}>{l}</Chip>)}
-        </div>
+        <button className="kk-navbtn" aria-label="Next week" onClick={()=>setWeek(w=>shiftDays(w,7))}>›</button>
+        {week!==weekStart() && <button className="kk-link" onClick={()=>setWeek(weekStart())}>Back to this week</button>}
+        <div style={{marginLeft:"auto"}}><Pills value={view} onChange={setView} options={[["day","By day"],["person","By person"],["mine","My chores"]]}/></div>
       </div>
 
-      <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:10,marginBottom:16}}>
-        {[["Chores",visible.length,P.blue],["Done",done,P.success],["Pending",visible.length-done,P.amber],["Progress",`${visible.length?Math.round(done/visible.length*100):0}%`,P.purple]].map(([l,v,c])=>(
-          <div key={l} style={{background:"#fff",borderRadius:12,padding:"14px 12px",textAlign:"center",border:`1px solid ${P.lightBlue}`,boxShadow:"0 2px 8px rgba(37,99,168,.07)"}}>
-            <div style={{fontSize:26,fontWeight:800,color:c}}>{v}</div>
-            <div style={{fontSize:11,color:P.muted,marginTop:2}}>{l}</div>
-          </div>
-        ))}
-      </div>
+      <Stats cols={4}>
+        <Stat e="📋" label="Chores" value={visible.length} t="blue"/>
+        <Stat e="✅" label="Done" value={done} t="green"/>
+        <Stat e="⏰" label="Pending" value={visible.length-done} t="amber"/>
+        <Stat e="📈" label="Progress" value={`${visible.length?Math.round(done/visible.length*100):0}%`} t="purple"/>
+      </Stats>
+
+      <AddForm title="Quick one-off chore" hint="Not part of a routine" open={addOpen} onToggle={()=>setAddOpen(o=>!o)} onSubmit={addOneOff} submitLabel="Add">
+        <div style={{display:"grid",gridTemplateColumns:"2fr 1fr 1fr 1fr",gap:8,marginBottom:10}}>
+          <div><FL>Chore</FL><input style={inp} placeholder="Clean the fridge…" value={form.name} onChange={e=>setForm(f=>({...f,name:e.target.value}))}/></div>
+          <div><FL>Who</FL><select style={inp} value={form.assignedTo} onChange={e=>setForm(f=>({...f,assignedTo:e.target.value}))}>{members.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></div>
+          <div><FL>Date</FL><input style={inp} type="date" value={form.date} onChange={e=>setForm(f=>({...f,date:e.target.value}))}/></div>
+          <div><FL>Category</FL><select style={inp} value={form.category} onChange={e=>setForm(f=>({...f,category:e.target.value}))}>{CATEGORIES.map(c=><option key={c.id} value={c.id}>{c.id}</option>)}</select></div>
+        </div>
+      </AddForm>
 
       {!weekChores.length && (
-        <Card style={{textAlign:"center",padding:"28px 20px"}}>
-          <div style={{fontSize:34,marginBottom:6}}>🧹</div>
-          <div style={{fontWeight:700,color:P.navy,marginBottom:4}}>No chores planned for this week yet</div>
-          <div style={{fontSize:12.5,color:P.muted,marginBottom:14}}>Build your chore list and routines, set everyone's age and preferences, then let Smart Assign share the work out.</div>
-          <button style={{...btn,background:"linear-gradient(90deg,#2563a8,#7c3aed)"}} onClick={()=>setTab("assign")}>🤖 Plan this week</button>
-        </Card>
+        <EmptyState e="🧹" title="No chores planned for this week yet" text="Build your chore list and routines, set everyone's age and preferences, then let Smart Assign share the work out.">
+          <button style={btn} onClick={()=>setTab("assign")}><Ico e="🤖"/> Plan this week</button>
+        </EmptyState>
       )}
 
       {view!=="person" && dates.map(({day,date}) => {
@@ -121,7 +124,7 @@ export default function ChoresPage({ user, users, sharedData, setSharedData }) {
         if (!list.length) return null;
         const isToday = date===todayIso;
         return (
-          <Card key={date} style={isToday?{border:`2px solid ${P.blue}`}:{}}>
+          <Card key={date} style={isToday?{border:`1.5px solid ${P.blue}`,boxShadow:"0 0 0 4px #e8f1fb"}:{}}>
             <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:10}}>
               <Sec>{day} · {fmtShort(date)}</Sec>
               {isToday && <Badge label="Today" color="#fff" bg={P.blue}/>}
@@ -163,7 +166,7 @@ export default function ChoresPage({ user, users, sharedData, setSharedData }) {
         );
       })}
 
-      {view==="mine" && weekChores.length>0 && !visible.length && <Empty>You have no chores this week 🎉</Empty>}
+      {view==="mine" && weekChores.length>0 && !visible.length && <Empty><T>{"You have no chores this week 🎉"}</T></Empty>}
 
       {assignedPie.length>0 && (
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,marginBottom:14}}>
@@ -193,22 +196,13 @@ export default function ChoresPage({ user, users, sharedData, setSharedData }) {
         </div>
       )}
 
-      <Card>
-        <Sec>+ Quick one-off chore</Sec>
-        <div style={{display:"grid",gridTemplateColumns:"2fr 1fr 1fr 1fr",gap:8,marginBottom:10}}>
-          <div><FL>Chore</FL><input style={inp} placeholder="Clean the fridge…" value={form.name} onChange={e=>setForm(f=>({...f,name:e.target.value}))}/></div>
-          <div><FL>Who</FL><select style={inp} value={form.assignedTo} onChange={e=>setForm(f=>({...f,assignedTo:e.target.value}))}>{members.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></div>
-          <div><FL>Date</FL><input style={inp} type="date" value={form.date} onChange={e=>setForm(f=>({...f,date:e.target.value}))}/></div>
-          <div><FL>Category</FL><select style={inp} value={form.category} onChange={e=>setForm(f=>({...f,category:e.target.value}))}>{CATEGORIES.map(c=><option key={c.id} value={c.id}>{c.icon} {c.id}</option>)}</select></div>
-        </div>
-        <button style={btn} onClick={addOneOff}>Add</button>
-      </Card>
+      
     </div>
   );
 
   return (
     <div>
-      <h2 style={{color:P.navy,fontFamily:"Georgia,serif",marginBottom:14}}>🧹 Household Chores</h2>
+      <PageHeader e="🧹" title="Household Chores" subtitle="Plan the week, share the work fairly, and tick things off together."/>
       <Tabs tabs={TABS} value={tab} onChange={setTab}/>
       {tab==="board" && board}
       {tab==="assign" && <SmartAssign library={library} routines={routines} members={members} chores={chores} setChores={setChores}

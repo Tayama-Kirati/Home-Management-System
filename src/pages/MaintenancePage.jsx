@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { P } from '../constants/palette';
-import { inp, btn, danBtn, sucBtn } from '../constants/styles';
+import { inp, sucBtn } from '../constants/styles';
 import { today, addDays, fmt, genId } from '../utils/helpers';
-import { Card, Sec, FL, G2, Badge } from '../components/ui';
+import { FL, G2, Badge, PageHeader, Stats, Stat, Panel, EmptyState, DelBtn, AddForm, Lead, Ico, T, tone } from '../components/ui';
 import PhotoStore from '../components/ui/PhotoStore';
 import { ProgressBar } from '../components/charts';
 
@@ -22,23 +22,21 @@ export default function MaintenancePage({user,sharedData,setSharedData}) {
   const remove=id=>setMaint(m=>m.filter(x=>x.id!==id));
 
   const sorted=maint.slice().sort((a,b)=>a.nextDate>b.nextDate?1:-1);
-  const catColor={Appliance:P.blue,Plumbing:P.teal,Electrical:P.amber,Pest:P.success,HVAC:P.purple,Other:P.muted};
   const overdue=maint.filter(m=>m.nextDate<today()).length;
   const soon=maint.filter(m=>m.nextDate>=today()&&m.nextDate<=addDays(today(),14)).length;
 
+  const [open,setOpen]=useState(maint.length===0);
+  const catTone={Appliance:"blue",Plumbing:"teal",Electrical:"amber",Pest:"green",HVAC:"purple",Other:"muted"};
+
   return (
     <div>
-      <h2 style={{color:P.navy,fontFamily:"Georgia,serif",marginBottom:14}}>🔧 Maintenance Scheduler</h2>
-      <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:10,marginBottom:14}}>
-        {[["Overdue",overdue,P.danger],["Due Soon",soon,P.amber],["Total",maint.length,P.blue]].map(([l,v,c])=>(
-          <div key={l} style={{background:P.skyBg,borderRadius:10,padding:"12px",textAlign:"center",border:`1px solid ${P.lightBlue}`}}>
-            <div style={{fontSize:22,fontWeight:700,color:c}}>{v}</div>
-            <div style={{fontSize:11,color:P.muted}}>{l}</div>
-          </div>
-        ))}
-      </div>
-      <Card>
-        <Sec>+ Add Task</Sec>
+      <PageHeader e="🔧" title="Maintenance Scheduler" subtitle="Recurring home upkeep, so nothing gets forgotten."/>
+      <Stats cols={3}>
+        <Stat e="⚠️" label="Overdue" value={overdue} t="red"/>
+        <Stat e="⏰" label="Due Soon" value={soon} t="amber" hint="within 14 days"/>
+        <Stat e="🔧" label="Total" value={maint.length} t="blue"/>
+      </Stats>
+      <AddForm title="Add Task" hint="AC servicing, tank cleaning…" open={open} onToggle={()=>setOpen(o=>!o)} onSubmit={add} submitLabel="Add Task">
         <G2>
           <div><FL>Task Name</FL><input style={inp} placeholder="AC Servicing…" value={form.name} onChange={e=>setForm(f=>({...f,name:e.target.value}))}/></div>
           <div><FL>Category</FL><select style={inp} value={form.category} onChange={e=>setForm(f=>({...f,category:e.target.value}))}><option>Appliance</option><option>Plumbing</option><option>Electrical</option><option>Pest</option><option>HVAC</option><option>Other</option></select></div>
@@ -47,42 +45,38 @@ export default function MaintenancePage({user,sharedData,setSharedData}) {
           <div><FL>Est. Cost (NPR)</FL><input type="number" style={inp} value={form.cost} onChange={e=>setForm(f=>({...f,cost:e.target.value}))}/></div>
           <div><FL>Notes</FL><input style={inp} placeholder="Notes…" value={form.notes} onChange={e=>setForm(f=>({...f,notes:e.target.value}))}/></div>
         </G2>
-        <button style={btn} onClick={add}>Add Task</button>
-      </Card>
-
+      </AddForm>
+      {maint.length===0 && <EmptyState e="🔧" title="No maintenance tasks yet" text="Add recurring jobs and we'll tell you when each one is due."/>}
+      <div className="kk-card-grid">
       {sorted.map(m=>{
         const daysLeft=Math.ceil((new Date(m.nextDate)-new Date(today()))/86400000);
         const status=daysLeft<0?"overdue":daysLeft<=14?"soon":"ok";
         const statusColor={overdue:P.danger,soon:P.amber,ok:P.success};
-        return <Card key={m.id} style={{border:`1.5px solid ${status==="overdue"?"#f0a0a0":status==="soon"?"#f0d080":P.lightBlue}`,background:status==="overdue"?"#fff8f8":P.white}}>
-          <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:8}}>
-            <div style={{flex:1}}>
-              <div style={{fontWeight:700,color:P.navy,fontSize:14}}>{m.name}</div>
-              <div style={{fontSize:11,color:P.muted,marginTop:2}}>{m.category} · Every {m.intervalDays} days{m.cost?` · NPR ${m.cost.toLocaleString()}`:""}</div>
-              <div style={{fontSize:11,marginTop:3,fontWeight:700,color:statusColor[status]}}>
-                {status==="overdue"?`⚠️ ${Math.abs(daysLeft)} days overdue`:status==="soon"?`⏰ Due in ${daysLeft} days`:`✅ Next: ${fmt(m.nextDate)}`}
-              </div>
-              {m.notes&&<div style={{fontSize:11,color:P.muted}}>{m.notes}</div>}
+        return <Panel key={m.id} style={{margin:0,borderColor:status==="overdue"?"#f3c9c4":status==="soon"?"#f3dfb8":P.line,background:status==="overdue"?"#fffafa":P.white}}>
+          <div style={{display:"flex",alignItems:"flex-start",gap:12}}>
+            <Lead e="🔧" t={catTone[m.category]||"muted"}/>
+            <div style={{flex:1,minWidth:0}}>
+              <div style={{fontWeight:800,color:P.navy,fontSize:14.5}}>{m.name}</div>
+              <div style={{fontSize:12,color:P.muted,marginTop:2}}>{m.category} · Every {m.intervalDays} days{m.cost?` · NPR ${m.cost.toLocaleString()}`:""}</div>
             </div>
-            <div style={{display:"flex",gap:6,flexShrink:0}}>
-              <Badge label={m.category} color={catColor[m.category]||P.muted} bg={P.skyBg}/>
-              <button style={{...sucBtn,fontSize:11}} onClick={()=>markDone(m.id)}>Done ✓</button>
-              <button style={danBtn} onClick={()=>remove(m.id)}>✕</button>
-            </div>
+            <DelBtn onClick={()=>remove(m.id)} label="Delete task"/>
           </div>
-          <div style={{marginTop:8}}>
-            <div style={{fontSize:10,color:P.muted,marginBottom:3}}>Last done: {fmt(m.lastDate)}</div>
-            <ProgressBar pct={Math.min(100,Math.round((1-daysLeft/m.intervalDays)*100))} color={statusColor[status]} height={6}/>
+          <div style={{fontSize:12.5,margin:"12px 0 6px",fontWeight:700,color:statusColor[status],display:"flex",alignItems:"center",gap:6}}>
+            <T>{status==="overdue"?`⚠️ ${Math.abs(daysLeft)} days overdue`:status==="soon"?`⏰ Due in ${daysLeft} days`:`✅ Next: ${fmt(m.nextDate)}`}</T>
           </div>
-        </Card>;
+          <ProgressBar pct={Math.min(100,Math.round((1-daysLeft/m.intervalDays)*100))} color={statusColor[status]} height={6}/>
+          <div style={{fontSize:11.5,color:P.muted,marginTop:6}}>Last done: {fmt(m.lastDate)}</div>
+          {m.notes&&<div style={{fontSize:12,color:P.muted,marginTop:4}}>{m.notes}</div>}
+          <div style={{display:"flex",alignItems:"center",gap:8,marginTop:12}}>
+            <Badge label={m.category} color={tone(catTone[m.category]||"muted")[0]} bg={P.skyBg}/>
+            <button style={{...sucBtn,marginLeft:"auto"}} onClick={()=>markDone(m.id)}><Ico e="✓" size={14}/> Done</button>
+          </div>
+        </Panel>;
       })}
-      <Card style={{marginTop:12}}>
-        <PhotoStore
-          photos={sharedData.maintenancePhotos||[]}
-          onChange={photos=>setSharedData(d=>({...d,maintenancePhotos:photos}))}
-          title="📷 Maintenance Receipts & Photos"
-        />
-      </Card>
+      </div>
+      <Panel style={{marginTop:16}}>
+        <PhotoStore photos={sharedData.maintenancePhotos||[]} onChange={photos=>setSharedData(d=>({...d,maintenancePhotos:photos}))} title="📷 Maintenance Receipts & Photos"/>
+      </Panel>
     </div>
   );
 }

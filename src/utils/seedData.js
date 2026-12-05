@@ -85,6 +85,14 @@ export const INITIAL_SHARED_DATA = {
       payments:Array.from({length:8},(_,i)=>({id:"sp"+i,date:shiftMonths(todayLocal(),-9+i),amount:11410,kind:"emi",by:"Priya"}))},
   ],
   appTitle:"KiratiKhim",
+  hospitalDocs:[
+    {id:"hd1",patientName:"Riya Sharma",hospital:"Bir Hospital",doctor:"Dr. Poudel",type:"Checkup",date:addDays(today(),-6),billAmount:1200,notes:"Fever, prescribed antibiotics. Follow-up in 1 week.",files:[],addedBy:"Priya",createdAt:Date.now()-6e8},
+    {id:"hd2",patientName:"Aarav Sharma",hospital:"Grande Hospital",doctor:"Dr. Shrestha",type:"Lab Report",date:addDays(today(),-20),billAmount:2500,notes:"Annual blood work — all normal.",files:[],addedBy:"Aarav",createdAt:Date.now()-20e8},
+  ],
+  prescriptions:[
+    {id:"rx1",medicine:"Amoxicillin 500mg",dosage:"1 tablet",frequency:"Twice daily",patientName:"Riya Sharma",hospital:"Bir Hospital",doctor:"Dr. Poudel",prescribedDate:addDays(today(),-6),status:"ongoing",stoppedDate:"",notes:"After food, 7-day course.",addedBy:"Priya",purchases:[{id:"pu1",date:addDays(today(),-6),qty:14,unitCost:25,pharmacy:"Sastobazar Pharmacy"}]},
+    {id:"rx2",medicine:"Cetirizine 10mg",dosage:"1 tablet",frequency:"Daily",patientName:"Aarav Sharma",hospital:"Grande Hospital",doctor:"Dr. Shrestha",prescribedDate:addDays(today(),-60),status:"stopped",stoppedDate:addDays(today(),-30),notes:"Seasonal allergy.",addedBy:"Aarav",purchases:[{id:"pu2",date:addDays(today(),-60),qty:30,unitCost:8,pharmacy:"City Pharmacy"}]},
+  ],
   medicalRecords:[],
   gasPhotos:[],
   waterPhotos:[],
@@ -99,6 +107,6 @@ export const INITIAL_SHARED_DATA = {
 export const INITIAL_BLANK_DATA = {
   tasks:[],events:[],chores:[],choreLibrary:[],choreRoutines:[],choreProfiles:{},choreExtraMembers:[],contacts:[],bills:[],groceryItems:[],
   gasRecs:[],medicines:[],maintenance:[],waterLogs:[],savings:[],budgets:[],loans:[],monthlyIncome:"",
-  appTitle:"KiratiKhim",medicalRecords:[],gasPhotos:[],waterPhotos:[],
+  appTitle:"KiratiKhim",hospitalDocs:[],prescriptions:[],medicalRecords:[],gasPhotos:[],waterPhotos:[],
   maintenancePhotos:[],feed:[],tankSize:1000,members:[],connections:[],
 };

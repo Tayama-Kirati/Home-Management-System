@@ -4,7 +4,7 @@ import { inp, btn, danBtn, sucBtn } from '../../constants/styles';
 import { genId } from '../../utils/helpers';
 import { todayLocal, shiftMonths, fmtShort, fmtMonthYear } from '../../utils/dates';
 import { calcEmi, loanStatus, schedule, prepaymentImpact, npr } from '../../utils/loanMath';
-import { Card, Sec, FL, G2, G3, Badge } from '../ui';
+import { Card, Sec, FL, G2, G3, Badge, Ico, Lead, T } from '../ui';
 import { ProgressBar, PieChart, Legend, ChartRow } from '../charts';
 
 const LOAN_TYPES = [
@@ -112,9 +112,9 @@ export default function LoansSection({ user, users, sharedData, setSharedData })
         return (
           <Card key={loan.id} style={{border:overdue?"1.5px solid #f0a0a0":s.closed?"1.5px solid #b6e4cc":`1px solid ${P.lightBlue}`,background:overdue?"#fff8f8":"#fff"}}>
             <div style={{display:"flex",alignItems:"flex-start",gap:10,marginBottom:10,flexWrap:"wrap"}}>
-              <div style={{fontSize:26}}>{typeIcon(loan.type)}</div>
+              <Lead e={typeIcon(loan.type)} t="purple" size={42}/>
               <div style={{flex:1,minWidth:160}}>
-                <div style={{fontWeight:800,color:P.navy,fontSize:15}}>{s.closed?"🎉 ":""}{loan.name}</div>
+                <div style={{fontWeight:800,color:P.navy,fontSize:15}}>{s.closed&&<Ico e="🎉" style={{marginRight:5,color:P.success}}/>}{loan.name}</div>
                 <div style={{fontSize:11.5,color:P.muted}}>
                   {loan.type}{loan.lender?` · ${loan.lender}`:""} · {loan.rate}% p.a. · {loan.tenure} months{borrower?` · in ${borrower.name.split(" ")[0]}'s name`:""}
                 </div>
@@ -140,9 +140,9 @@ export default function LoansSection({ user, users, sharedData, setSharedData })
               {!s.closed && <button style={sucBtn} onClick={()=>pay(loan,s,"emi",Math.min(s.emi, s.balance*(1+loan.rate/1200)))}>✓ Mark EMI paid ({fmtShort(s.nextDue)})</button>}
               {!s.closed && <>
                 <input style={{...inp,width:130,padding:"6px 10px"}} type="number" placeholder="Prepay amount" value={prepay[loan.id]||""} onChange={e=>setPrepay(p=>({...p,[loan.id]:e.target.value}))}/>
-                <button style={{...sucBtn,background:P.purple}} onClick={()=>{pay(loan,s,"prepayment",Number(prepay[loan.id]));setPrepay(p=>({...p,[loan.id]:""}));}}>Prepay</button>
+                <button style={{...sucBtn,background:"#f1eafe",color:P.purple,border:"1px solid #e0d2fb"}} onClick={()=>{pay(loan,s,"prepayment",Number(prepay[loan.id]));setPrepay(p=>({...p,[loan.id]:""}));}}>Prepay</button>
               </>}
-              <button style={{...danBtn,background:P.blue}} onClick={()=>setOpen(isOpen?null:loan.id)}>{isOpen?"Hide details":"Details & schedule"}</button>
+              <button style={{...danBtn,background:"#e8f1fb",color:P.blue,border:"1px solid #cfe0f3"}} onClick={()=>setOpen(isOpen?null:loan.id)}>{isOpen?"Hide details":"Details & schedule"}</button>
               <button style={{...danBtn,marginLeft:"auto"}} onClick={()=>remove(loan.id)}>Delete</button>
             </div>
 
@@ -150,7 +150,7 @@ export default function LoansSection({ user, users, sharedData, setSharedData })
               <div style={{marginTop:14,borderTop:`1px solid ${P.lightBlue}`,paddingTop:14}}>
                 {!s.closed && (
                   <div style={{background:"#f5f0ff",borderRadius:12,padding:"12px 14px",marginBottom:14}}>
-                    <div style={{fontWeight:700,color:P.purple,fontSize:12.5,marginBottom:6}}>💡 What if we paid a bit extra each month?</div>
+                    <div style={{fontWeight:700,color:P.purple,fontSize:12.5,marginBottom:6}}><T>{"💡 What if we paid a bit extra each month?"}</T></div>
                     <div style={{display:"flex",gap:10,alignItems:"center",flexWrap:"wrap"}}>
                       <span style={{fontSize:12,color:P.navy}}>Extra NPR</span>
                       <input style={{...inp,width:120,padding:"6px 10px"}} type="number" placeholder="2000" value={extra[loan.id]||""} onChange={e=>setExtra(x=>({...x,[loan.id]:e.target.value}))}/>
@@ -194,7 +194,7 @@ export default function LoansSection({ user, users, sharedData, setSharedData })
                   </div>
                 ))}
                 {!(loan.payments||[]).length && <div style={{fontSize:12,color:P.muted,fontStyle:"italic"}}>No payments recorded yet.</div>}
-                {loan.notes && <div style={{fontSize:12,color:P.muted,marginTop:10}}>📝 {loan.notes}</div>}
+                {loan.notes && <div style={{fontSize:12,color:P.muted,marginTop:10}}><Ico e="📝" size={13}/> {loan.notes}</div>}
               </div>
             )}
           </Card>
@@ -212,7 +212,7 @@ export default function LoansSection({ user, users, sharedData, setSharedData })
           <Sec>+ Add Loan / EMI</Sec>
           <G3>
             <div><FL>Name</FL><input style={inp} placeholder="Home loan, Scooter EMI…" value={form.name} onChange={e=>set("name",e.target.value)}/></div>
-            <div><FL>Type</FL><select style={inp} value={form.type} onChange={e=>set("type",e.target.value)}>{LOAN_TYPES.map(t=><option key={t.id} value={t.id}>{t.icon} {t.id}</option>)}</select></div>
+            <div><FL>Type</FL><select style={inp} value={form.type} onChange={e=>set("type",e.target.value)}>{LOAN_TYPES.map(t=><option key={t.id} value={t.id}>{t.id}</option>)}</select></div>
             <div><FL>Lender (bank, cooperative, person)</FL><input style={inp} placeholder="Nabil Bank" value={form.lender} onChange={e=>set("lender",e.target.value)}/></div>
           </G3>
           <G3>

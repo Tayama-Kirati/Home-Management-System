@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { P } from '../../constants/palette';
 import { btn } from '../../constants/styles';
 import { today, fmt, genId } from '../../utils/helpers';
+import { T, Ico } from './Icon';
 
 export default function PhotoStore({ photos = [], onChange, title = "📷 Documents & Photos" }) {
   const ref = useRef(null);
@@ -23,9 +24,9 @@ export default function PhotoStore({ photos = [], onChange, title = "📷 Docume
   return (
     <div>
       <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:10 }}>
-        <div style={{ fontWeight:700, color:P.navy, fontSize:13 }}>{title}</div>
+        <div style={{ fontWeight:700, color:P.navy, fontSize:13.5, display:"flex", alignItems:"center", gap:7, flex:1 }}><T>{title}</T></div>
         <button style={{ ...btn, padding:"5px 14px", fontSize:12 }} onClick={() => ref.current.click()}>
-          + Add Photo
+          <Ico name="plus" size={14} style={{marginRight:4}}/>Add Photo
         </button>
         <input ref={ref} type="file" accept="image/*,application/pdf" style={{ display:"none" }} onChange={handleFile}/>
       </div>
@@ -39,7 +40,7 @@ export default function PhotoStore({ photos = [], onChange, title = "📷 Docume
               }}>
                 {p.url.startsWith("data:image")
                   ? <img src={p.url} alt={p.name} style={{ width:140, height:105, objectFit:"cover", display:"block" }}/>
-                  : <div style={{ width:140, height:105, display:"flex", alignItems:"center", justifyContent:"center", background:P.skyBg, fontSize:32 }}>📄</div>
+                  : <div style={{ width:140, height:105, display:"flex", alignItems:"center", justifyContent:"center", background:P.skyBg, color:P.blue }}><Ico e="📄" size={30}/></div>
                 }
                 <div style={{ padding:"5px 8px", fontSize:10, color:P.muted, background:P.white }}>
                   <div style={{ overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{p.name}</div>
@@ -50,7 +51,7 @@ export default function PhotoStore({ photos = [], onChange, title = "📷 Docume
                   background:"rgba(0,0,0,.6)", color:"#fff", border:"none",
                   borderRadius:"50%", width:20, height:20, cursor:"pointer",
                   fontSize:11, display:"flex", alignItems:"center", justifyContent:"center", padding:0,
-                }}>✕</button>
+                }} aria-label="Remove file"><Ico name="close" size={12}/></button>
               </div>
             ))}
           </div>

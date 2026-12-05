@@ -4,7 +4,7 @@ import { inp, btn } from '../../constants/styles';
 import { catOf, slotOf } from '../../constants/chores';
 import { genId } from '../../utils/helpers';
 import { buildOccurrences, smartAssign, workloadSummary, weekStart, weekDates, shiftDays, fmtShort } from '../../utils/choreAI';
-import { Card, Sec } from '../ui';
+import { Card, Sec, Ico, T } from '../ui';
 import { Avatar, LoadBar, Empty } from './shared';
 
 const keyOf = x => `${x.choreId ?? x.chore?.id}|${x.date}|${x.routineId||""}`;
@@ -47,7 +47,7 @@ export default function SmartAssign({ library, routines, members, chores, setCho
   return (
     <div>
       <Card>
-        <Sec>🤖 Smart Assign</Sec>
+        <Sec><T>{"🤖 Smart Assign"}</T></Sec>
         <p style={{fontSize:12.5,color:P.muted,margin:"0 0 14px",lineHeight:1.6}}>
           Builds the week from your <b>chore list</b> and <b>routines</b>, then shares the work out fairly.
           Each person gets a share that suits their age, chores they like are preferred, chores they dislike are avoided,
@@ -68,7 +68,7 @@ export default function SmartAssign({ library, routines, members, chores, setCho
         </div>
         <button style={{...btn,background:"linear-gradient(90deg,#2563a8,#7c3aed)"}} onClick={generate}
           disabled={!library.length || !participants.length}>
-          ✨ {plan ? "Regenerate" : "Generate plan"}
+          <Ico e="✨"/> {plan ? "Regenerate" : "Generate plan"}
         </button>
         {!library.length && <span style={{fontSize:12,color:P.muted,marginLeft:10}}>Add chores in the Chore List tab first.</span>}
         {existing>0 && !plan && <span style={{fontSize:12,color:P.muted,marginLeft:10}}>This week already has {existing} planned chores. Applying a new plan replaces the unfinished ones.</span>}
@@ -79,7 +79,7 @@ export default function SmartAssign({ library, routines, members, chores, setCho
       {plan && plan.length>0 && (
         <>
           <Card>
-            <Sec>⚖️ Workload balance</Sec>
+            <Sec><T>{"⚖️ Workload balance"}</T></Sec>
             {summary.map(s => {
               const i = members.indexOf(s.member);
               return (
@@ -94,7 +94,7 @@ export default function SmartAssign({ library, routines, members, chores, setCho
               );
             })}
             <div style={{fontSize:11,color:P.muted,marginTop:4}}>The dark line on each bar marks that person's fair share for their age.</div>
-            {unassigned>0 && <div style={{marginTop:10,fontSize:12,color:P.danger,fontWeight:600}}>⚠️ {unassigned} chore{unassigned>1?"s":""} couldn't be assigned. See the red rows below.</div>}
+            {unassigned>0 && <div style={{marginTop:10,fontSize:12,color:P.danger,fontWeight:600,display:"flex",gap:6,alignItems:"center"}}><Ico e="⚠️"/> {unassigned} chore{unassigned>1?"s":""} couldn't be assigned. See the red rows below.</div>}
           </Card>
 
           {weekDates(week).map(({day,date}) => {
@@ -107,10 +107,10 @@ export default function SmartAssign({ library, routines, members, chores, setCho
                   <div key={i} style={{display:"grid",gridTemplateColumns:"1fr 190px",gap:10,alignItems:"center",padding:"7px 0",borderBottom:`1px solid ${P.skyBg}`,background:a.assignedTo?"transparent":"#fff5f5"}}>
                     <div style={{minWidth:0}}>
                       <div style={{fontSize:13,fontWeight:700,color:P.navy}}>
-                        {catOf(a.chore.category).icon} {a.chore.name}
-                        <span style={{fontWeight:400,color:P.muted,fontSize:11}}> · {slotOf(a.timeOfDay).icon} {a.timeOfDay} · {a.chore.minutes}m{a.routineName?` · ${a.routineName}`:""}</span>
+                        <Ico e={catOf(a.chore.category).icon}/> {a.chore.name}
+                        <span style={{fontWeight:400,color:P.muted,fontSize:11}}> · <Ico e={slotOf(a.timeOfDay).icon}/> {a.timeOfDay} · {a.chore.minutes}m{a.routineName?` · ${a.routineName}`:""}</span>
                       </div>
-                      <div style={{fontSize:11,color:a.assignedTo?P.purple:P.danger,marginTop:2}}>💡 {a.reason}</div>
+                      <div style={{fontSize:11,color:a.assignedTo?P.purple:P.danger,marginTop:2}}><Ico e="💡" size={12}/> {a.reason}</div>
                     </div>
                     <select style={{...inp,padding:"6px 10px",fontSize:12}} value={a.assignedTo||""} onChange={e=>reassign(i,e.target.value)}>
                       <option value="">Unassigned</option>
@@ -123,7 +123,7 @@ export default function SmartAssign({ library, routines, members, chores, setCho
           })}
 
           <div style={{position:"sticky",bottom:0,padding:"10px 0",display:"flex",gap:10}}>
-            <button style={{...btn,background:P.success,flex:1,padding:"12px"}} onClick={apply}>✅ Apply plan ({plan.length} chores)</button>
+            <button style={{...btn,background:P.success,flex:1,padding:"12px"}} onClick={apply}><Ico e="✅"/> Apply plan ({plan.length} chores)</button>
             <button style={{...btn,background:"#fff",color:P.navy,border:`1px solid ${P.lightBlue}`}} onClick={()=>setPlan(null)}>Discard</button>
           </div>
         </>

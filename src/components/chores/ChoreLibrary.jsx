@@ -3,7 +3,7 @@ import { P } from '../../constants/palette';
 import { inp, btn, danBtn } from '../../constants/styles';
 import { DAYS, CATEGORIES, FREQUENCIES, TIME_SLOTS, EFFORT, CHORE_TEMPLATES, catOf } from '../../constants/chores';
 import { genId } from '../../utils/helpers';
-import { Card, Sec, FL, Row, RMain, G2, G3, Badge } from '../ui';
+import { Card, Sec, FL, Row, RMain, G2, G3, Badge, Ico, T } from '../ui';
 import { ChipGroup, Chip, Empty } from './shared';
 
 const blank = { name:"", category:"Kitchen", effort:1, minutes:15, minAge:0, frequency:"Daily", days:DAYS, timeOfDay:"Anytime", notes:"" };
@@ -37,13 +37,13 @@ export default function ChoreLibrary({ library, setLibrary, routines }) {
       <Card>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
           <Sec>{editing ? "✏️ Edit Chore" : "+ Add to Chore List"}</Sec>
-          {!editing && <button onClick={addStarters} style={{...btn,background:P.skyBg,color:P.blue,padding:"6px 14px",fontSize:12,border:`1px solid ${P.lightBlue}`}}>✨ Add common household chores</button>}
+          {!editing && <button onClick={addStarters} style={{...btn,background:P.skyBg,color:P.blue,padding:"6px 14px",fontSize:12,border:`1px solid ${P.lightBlue}`}}><T>{"✨ Add common household chores"}</T></button>}
         </div>
         <G2>
           <div><FL>Chore name</FL><input style={inp} placeholder="Wash dishes…" value={form.name} onChange={e=>set("name",e.target.value)}/></div>
           <div><FL>Category</FL>
             <select style={inp} value={form.category} onChange={e=>set("category",e.target.value)}>
-              {CATEGORIES.map(c=><option key={c.id} value={c.id}>{c.icon} {c.id}</option>)}
+              {CATEGORIES.map(c=><option key={c.id} value={c.id}>{c.id}</option>)}
             </select>
           </div>
         </G2>
@@ -64,7 +64,7 @@ export default function ChoreLibrary({ library, setLibrary, routines }) {
           </div>
           <div><FL>Time of day</FL>
             <select style={inp} value={form.timeOfDay} onChange={e=>set("timeOfDay",e.target.value)}>
-              {TIME_SLOTS.map(s=><option key={s.id} value={s.id}>{s.icon} {s.id}</option>)}
+              {TIME_SLOTS.map(s=><option key={s.id} value={s.id}>{s.id}</option>)}
             </select>
           </div>
         </G2>
@@ -89,13 +89,13 @@ export default function ChoreLibrary({ library, setLibrary, routines }) {
         const rn = routineNames(c.id);
         return (
           <Row key={c.id} style={{opacity:c.active===false?.5:1}}>
-            <div style={{fontSize:22}}>{cat.icon}</div>
+            <div style={{fontSize:22}}><Ico e={cat.icon}/></div>
             <RMain title={c.name}
               sub={`${EFFORT[c.effort]} · ~${c.minutes} min · ${c.minAge?`ages ${c.minAge}+`:"any age"} · ${rn.length?`via ${rn.join(", ")}`:`${c.frequency}: ${c.days.length===7?"every day":c.days.map(d=>d.slice(0,3)).join(", ")}`}`}/>
             <Badge label={c.category} color={cat.color} bg={P.skyBg}/>
             <Chip active={c.active!==false} color={P.success} onClick={()=>setLibrary(l=>l.map(x=>x.id===c.id?{...x,active:x.active===false}:x))}>{c.active===false?"Paused":"Active"}</Chip>
-            <button style={{...danBtn,background:P.blue}} onClick={()=>edit(c)}>Edit</button>
-            <button style={danBtn} onClick={()=>setLibrary(l=>l.filter(x=>x.id!==c.id))}>✕</button>
+            <button style={{...danBtn,background:"#e8f1fb",color:P.blue,border:"1px solid #cfe0f3"}} onClick={()=>edit(c)}>Edit</button>
+            <button style={danBtn} onClick={()=>setLibrary(l=>l.filter(x=>x.id!==c.id))}><Ico name="trash" size={14}/></button>
           </Row>
         );
       })}

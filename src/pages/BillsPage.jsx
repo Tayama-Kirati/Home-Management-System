@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { P, COLORS } from '../constants/palette';
-import { inp, btn, danBtn, sucBtn } from '../constants/styles';
+import { inp, sucBtn } from '../constants/styles';
 import { today, fmt, genId } from '../utils/helpers';
-import { Card, Sec, FL, Row, RMain, G2, Badge } from '../components/ui';
+import { FL, Row, RMain, G2, PageHeader, Stats, Stat, TwoCol, Panel, GroupLabel, EmptyState, DelBtn, AddForm, Lead, Ico } from '../components/ui';
 import { PieChart, Legend, ChartRow } from '../components/charts';
 
 export default function BillsPage({user,sharedData,setSharedData}) {
@@ -22,54 +22,64 @@ export default function BillsPage({user,sharedData,setSharedData}) {
   const markPaid=id=>setBills(b=>b.map(x=>x.id===id?{...x,paidDate:today()}:x));
   const remove=id=>setBills(b=>b.filter(x=>x.id!==id));
 
+  const [open,setOpen]=useState(bills.length===0);
+  const owed=pending.reduce((s,b)=>s+b.amount,0);
+  const overdueCount=pending.filter(b=>b.dueDate<today()).length;
+  const typeIcon={Electricity:"💡",Water:"💧",Internet:"📱","Waste Management":"🧹",Other:"📄"};
+
   return (
     <div>
-      <h2 style={{color:P.navy,fontFamily:"Georgia,serif",marginBottom:14}}>💡 Bills</h2>
-      <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:10,marginBottom:14}}>
-        {[["Pending",pending.length,P.danger],["Paid",paid.length,P.success],["Owed","NPR "+pending.reduce((s,b)=>s+b.amount,0).toLocaleString(),P.amber]].map(([l,v,c])=>(
-          <div key={l} style={{background:P.skyBg,borderRadius:10,padding:"10px",textAlign:"center",border:`1px solid ${P.lightBlue}`}}>
-            <div style={{fontSize:typeof v==="string"?13:22,fontWeight:700,color:c}}>{v}</div>
-            <div style={{fontSize:11,color:P.muted}}>{l}</div>
-          </div>
-        ))}
-      </div>
-      {pieData.length>0&&<Card><Sec>Bills by type</Sec><ChartRow pie={<PieChart data={pieData} size={130}/>} legend={<Legend data={pieData}/>}/></Card>}
-      <Card>
-        <Sec>+ Add Bill</Sec>
-        <G2>
-          <select style={inp} value={form.type} onChange={e=>setForm(f=>({...f,type:e.target.value}))}><option>Electricity</option><option>Waste Management</option><option>Internet</option><option>Water</option><option>Other</option></select>
-          <input style={inp} type="number" placeholder="Amount (NPR)" value={form.amount} onChange={e=>setForm(f=>({...f,amount:e.target.value}))}/>
-          <div><FL>Due Date</FL><input type="date" style={inp} value={form.dueDate} onChange={e=>setForm(f=>({...f,dueDate:e.target.value}))}/></div>
-          <input style={inp} placeholder="Period (May 2026)" value={form.period} onChange={e=>setForm(f=>({...f,period:e.target.value}))}/>
-        </G2>
-        <button style={btn} onClick={add}>Add Bill</button>
-      </Card>
-      {pending.length>0&&(
-        <>
-          <Sec style={{color:P.danger}}>⚠️ Pending</Sec>
-          {pending.map(b=>{
-            const ov=b.dueDate<today();
-            return <Row key={b.id} style={{background:ov?"#fff5f5":P.white,border:ov?"1.5px solid #f0a0a0":"1px solid "+P.lightBlue}}>
-              <RMain title={`${b.type}${b.period?" — "+b.period:""}`} sub={`Due: ${fmt(b.dueDate)}${ov?" · OVERDUE":""}`} titleStyle={ov?{color:P.danger}:{}}/>
-              <div style={{fontWeight:700,color:P.navy,fontSize:13}}>NPR {b.amount.toLocaleString()}</div>
-              <button style={{...sucBtn,fontSize:11}} onClick={()=>markPaid(b.id)}>Paid</button>
-              <button style={danBtn} onClick={()=>remove(b.id)}>✕</button>
-            </Row>;
-          })}
-        </>
-      )}
-      {paid.length>0&&(
-        <>
-          <Sec style={{color:P.success,marginTop:10}}>✅ Paid</Sec>
-          {paid.slice().reverse().map(b=>(
-            <Row key={b.id} style={{background:P.skyBg,opacity:.8}}>
-              <RMain title={`${b.type}${b.period?" — "+b.period:""}`} sub={`Paid: ${fmt(b.paidDate)}`}/>
-              <div style={{fontWeight:700,color:P.muted}}>NPR {b.amount.toLocaleString()}</div>
-              <button style={danBtn} onClick={()=>remove(b.id)}>✕</button>
-            </Row>
-          ))}
-        </>
-      )}
+      <PageHeader e="💡" title="Bills" subtitle="Track what's due, mark bills paid, and never miss a deadline."/>
+      <Stats cols={3}>
+        <Stat e="⏰" label="Pending" value={pending.length} t="red" hint={overdueCount?`${overdueCount} overdue`:null}/>
+        <Stat e="✅" label="Paid" value={paid.length} t="green"/>
+        <Stat e="💰" label="Owed" value={"NPR "+owed.toLocaleString()} t="amber"/>
+      </Stats>
+      {overdueCount>0 && <div className="kk-alert red"><Ico e="⚠️" size={18}/> {overdueCount} bill{overdueCount>1?"s are":" is"} overdue. Pay {overdueCount>1?"them":"it"} soon to avoid late fees.</div>}
+      <TwoCol
+        main={<>
+          <AddForm title="Add Bill" hint="Electricity, water, internet…" open={open} onToggle={()=>setOpen(o=>!o)} onSubmit={add} submitLabel="Add Bill">
+            <G2>
+              <div><FL>Bill type</FL><select style={inp} value={form.type} onChange={e=>setForm(f=>({...f,type:e.target.value}))}><option>Electricity</option><option>Waste Management</option><option>Internet</option><option>Water</option><option>Other</option></select></div>
+              <div><FL>Amount (NPR)</FL><input style={inp} type="number" placeholder="Amount (NPR)" value={form.amount} onChange={e=>setForm(f=>({...f,amount:e.target.value}))}/></div>
+              <div><FL>Due Date</FL><input type="date" style={inp} value={form.dueDate} onChange={e=>setForm(f=>({...f,dueDate:e.target.value}))}/></div>
+              <div><FL>Period</FL><input style={inp} placeholder="Period (May 2026)" value={form.period} onChange={e=>setForm(f=>({...f,period:e.target.value}))}/></div>
+            </G2>
+          </AddForm>
+          {bills.length===0 && <EmptyState e="💡" title="No bills yet" text="Add your first bill above to start tracking due dates."/>}
+          {pending.length>0&&(
+            <>
+              <GroupLabel e="⚠️" t="red" count={pending.length}>Pending</GroupLabel>
+              {pending.slice().sort((a,b)=>a.dueDate>b.dueDate?1:-1).map(b=>{
+                const ov=b.dueDate<today();
+                return <Row key={b.id} style={{background:ov?"#fffafa":P.white,borderColor:ov?"#f3c9c4":P.line}}>
+                  <Lead e={typeIcon[b.type]||"📄"} t={ov?"red":"amber"}/>
+                  <RMain title={`${b.type}${b.period?" — "+b.period:""}`} sub={`Due: ${fmt(b.dueDate)}${ov?" · OVERDUE":""}`} titleStyle={ov?{color:P.danger}:{}}/>
+                  <div style={{fontWeight:800,color:P.navy,fontSize:14,whiteSpace:"nowrap"}}>NPR {b.amount.toLocaleString()}</div>
+                  <div className="kk-row-actions">
+                    <button style={sucBtn} onClick={()=>markPaid(b.id)}><Ico e="✓" size={14}/> Paid</button>
+                    <DelBtn onClick={()=>remove(b.id)} label="Delete bill"/>
+                  </div>
+                </Row>;
+              })}
+            </>
+          )}
+          {paid.length>0&&(
+            <>
+              <GroupLabel e="✅" t="green" count={paid.length}>Paid</GroupLabel>
+              {paid.slice().reverse().map(b=>(
+                <Row key={b.id} style={{background:P.surface}}>
+                  <Lead e={typeIcon[b.type]||"📄"} t="green"/>
+                  <RMain title={`${b.type}${b.period?" — "+b.period:""}`} sub={`Paid: ${fmt(b.paidDate)}`}/>
+                  <div style={{fontWeight:700,color:P.muted,whiteSpace:"nowrap"}}>NPR {b.amount.toLocaleString()}</div>
+                  <DelBtn onClick={()=>remove(b.id)} label="Delete bill"/>
+                </Row>
+              ))}
+            </>
+          )}
+        </>}
+        side={pieData.length>0&&<Panel e="📊" title="Bills by type"><ChartRow pie={<PieChart data={pieData} size={120}/>} legend={<Legend data={pieData}/>}/></Panel>}
+      />
     </div>
   );
 }

@@ -1,13 +1,15 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { P } from './constants/palette';
 import { NAV_GROUPS } from './constants/navConfig';
 import { SEED_USERS, SEED_CONNECTIONS, INITIAL_SHARED_DATA } from './utils/seedData';
-import { PasswordInput } from './components/ui';
+import { loadState, saveState } from './utils/persist';
+import { PasswordInput, Ico } from './components/ui';
 
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
 import SignupPage from './pages/SignupPage';
 import TodoPage from './pages/TodoPage';
+import DashboardPage from './pages/DashboardPage';
 import CalendarPage from './pages/CalendarPage';
 import ChoresPage from './pages/ChoresPage';
 import ContactsPage from './pages/ContactsPage';
@@ -20,12 +22,12 @@ import GasPage from './pages/GasPage';
 import WaterPage from './pages/WaterPage';
 import MaintenancePage from './pages/MaintenancePage';
 import MedicinePage from './pages/MedicinePage';
+import HospitalDocsPage from './pages/HospitalDocsPage';
 import FamilyPage from './pages/FamilyPage';
 
 const inputSt = {
-  border:"1px solid #e2e8f0",borderRadius:12,padding:"10px 14px",fontSize:13,
-  background:"#fff",color:P.navy,outline:"none",width:"100%",boxSizing:"border-box",
-  boxShadow:"0 1px 3px rgba(0,0,0,.04)",
+  border:"1px solid #d9e4ef",borderRadius:10,padding:"10px 13px",fontSize:13,
+  background:"#fbfdff",color:P.navy,outline:"none",width:"100%",boxSizing:"border-box",
 };
 
 export default function App() {
@@ -33,7 +35,7 @@ export default function App() {
   const [users,setUsers]           = useState(SEED_USERS);
   const [connections,setConnections] = useState(SEED_CONNECTIONS);
   const [currentUser,setCurrentUser] = useState(null);
-  const [activePage,setActivePage] = useState("todo");
+  const [activePage,setActivePage] = useState("dashboard");
   const [openGroups,setOpenGroups] = useState({Home:true,Finance:true,Utilities:true,Health:true,Family:true});
   const [showAbout,setShowAbout]   = useState(false);
   const [showLogoutModal,setShowLogoutModal] = useState(false);
@@ -41,6 +43,43 @@ export default function App() {
   const [accountForm,setAccountForm] = useState(null);
   const [accountErr,setAccountErr] = useState("");
   const [sharedData,setSharedData] = useState(INITIAL_SHARED_DATA);
+  const [rail,setRail]             = useState(false);
+  const [drawerOpen,setDrawerOpen] = useState(false);
+  const [showCmd,setShowCmd]       = useState(false);
+  const [hydrated,setHydrated]     = useState(false);
+
+  useEffect(() => {
+    const onKey = e => {
+      if ((e.metaKey||e.ctrlKey) && e.key.toLowerCase()==="k") { e.preventDefault(); setShowCmd(v=>!v); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  // ── Load any saved state from the browser (IndexedDB) on first mount ──
+  useEffect(() => {
+    let alive = true;
+    loadState().then(s => {
+      if (!alive) return;
+      if (s) {
+        if (s.users)        setUsers(s.users);
+        if (s.connections)  setConnections(s.connections);
+        if (s.sharedData)   setSharedData(s.sharedData);
+        if (s.currentUser)  setCurrentUser(s.currentUser);
+      }
+      setHydrated(true);
+    });
+    return () => { alive = false; };
+  }, []);
+
+  // ── Auto-save to the browser whenever data changes (debounced) ──
+  useEffect(() => {
+    if (!hydrated) return;
+    const t = setTimeout(() => {
+      saveState({ users, connections, sharedData, currentUser });
+    }, 400);
+    return () => clearTimeout(t);
+  }, [hydrated, users, connections, sharedData, currentUser]);
 
   const appTitle = sharedData?.appTitle || "KiratiKhim";
 
@@ -49,7 +88,7 @@ export default function App() {
 
   const logout = () => setShowLogoutModal(true);
   const confirmLogout = () => {
-    setCurrentUser(null); setAuthPage("landing"); setActivePage("todo");
+    setCurrentUser(null); setAuthPage("landing"); setActivePage("dashboard");
     setShowLogoutModal(false);
   };
 
@@ -76,6 +115,8 @@ export default function App() {
     setShowAccountModal(false);
   };
 
+  if (!hydrated) return <div style={{minHeight:"100vh",background:"#f5f8fc"}}/>;
+
   if (!currentUser) {
     if (authPage==="landing") return <LandingPage onGo={setAuthPage}/>;
     if (authPage==="login")   return <LoginPage users={users} onLogin={handleLogin} onGo={setAuthPage}/>;
@@ -87,6 +128,7 @@ export default function App() {
 
   const renderPage = () => {
     const p = activePage;
+    if (p==="dashboard")   return <DashboardPage {...pageProps} onGo={id=>setActivePage(id)}/>;
     if (p==="todo")        return <TodoPage {...pageProps}/>;
     if (p==="calendar")    return <CalendarPage {...pageProps}/>;
     if (p==="chores")      return <ChoresPage {...pageProps}/>;
@@ -100,97 +142,96 @@ export default function App() {
     if (p==="water")       return <WaterPage {...pageProps}/>;
     if (p==="maintenance") return <MaintenancePage {...pageProps}/>;
     if (p==="medicine")    return <MedicinePage {...pageProps}/>;
+    if (p==="hospital")    return <HospitalDocsPage {...pageProps}/>;
     if (p==="family")      return <FamilyPage {...pageProps}/>;
     return <div>Page not found</div>;
   };
 
-  const nb = {background:"transparent",color:"#9bbddd",border:"none",padding:"8px 14px",fontSize:13,fontWeight:500,cursor:"pointer",borderRadius:6,whiteSpace:"nowrap"};
+  const findItem = id => {
+    for (const g of NAV_GROUPS) { const it = g.items.find(i=>i.id===id); if (it) return { group:g.label, ...it }; }
+    return null;
+  };
+  const current = findItem(activePage);
+  const go = id => { setActivePage(id); setDrawerOpen(false); };
+  const todayLabel = new Date().toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",year:"numeric"});
 
   return (
-    <div style={{display:"flex",flexDirection:"column",height:"100vh",overflow:"hidden",fontFamily:"'Segoe UI',system-ui,sans-serif"}}>
+    <div className="kk-shell">
 
-      {/* ── Top Navbar ── */}
-      <nav style={{
-        background:"linear-gradient(90deg,#0d1f38 0%,#1a3a5c 55%,#1e4370 100%)",
-        display:"flex",alignItems:"center",padding:"0 20px",height:52,flexShrink:0,
-        boxShadow:"0 2px 14px rgba(0,0,0,.35)",zIndex:200,
-      }}>
-        <span style={{color:"#7bc8f0",fontWeight:900,fontSize:19,fontFamily:"Georgia,serif",marginRight:20,cursor:"pointer",letterSpacing:"0.4px"}}
-          onClick={()=>setActivePage("todo")}>
-          🏠 {appTitle}
-        </span>
-        <button style={nb} onClick={()=>setActivePage("todo")}>Home</button>
-        <button style={nb} onClick={()=>setShowAbout(true)}>About</button>
-        <div style={{marginLeft:"auto",display:"flex",alignItems:"center",gap:10}}>
-          <span style={{color:"#9bbddd",fontSize:12,maxWidth:120,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{currentUser.name}</span>
-          <div onClick={openAccount} title="Account settings" style={{
-            width:34,height:34,borderRadius:"50%",cursor:"pointer",flexShrink:0,
-            background:"linear-gradient(135deg,#2563a8 0%,#7c3aed 100%)",
-            color:"#fff",display:"flex",alignItems:"center",justifyContent:"center",
-            fontWeight:700,fontSize:12,border:"2px solid #7bc8f0",
-            boxShadow:"0 2px 8px rgba(124,58,237,.4)",
-          }}>
-            {currentUser.avatar}
-          </div>
-          <button onClick={logout} style={{background:"rgba(255,255,255,.08)",color:"#9bbddd",border:"1px solid rgba(255,255,255,.15)",borderRadius:6,padding:"5px 12px",fontSize:12,cursor:"pointer"}}>
-            Logout
-          </button>
+      {/* ── Sidebar ── */}
+      <aside className={`kk-side${rail?" is-rail":""}${drawerOpen?" open":""}`} aria-label="Main navigation">
+        <div className="kk-brand" onClick={()=>go("dashboard")} title={appTitle}>
+          <span className="kk-brand-mark"><Ico e="🏠" size={18}/></span>
+          {!rail && <span style={{overflow:"hidden",textOverflow:"ellipsis"}}>{appTitle}</span>}
         </div>
-      </nav>
 
-      {/* ── Body ── */}
-      <div style={{display:"flex",flex:1,overflow:"hidden"}}>
+        <button className="kk-jump" onClick={()=>setShowCmd(true)} title="Jump to a page (Ctrl/⌘ + K)">
+          <Ico e="🔍" size={15}/> <span>Jump to…</span><kbd>⌘K</kbd>
+        </button>
 
-        {/* ── Sidebar ── */}
-        <aside style={{
-          width:220,
-          background:"linear-gradient(180deg,#0b1d36 0%,#0f2744 50%,#122d52 100%)",
-          display:"flex",flexDirection:"column",overflowY:"auto",flexShrink:0,
-          boxShadow:"3px 0 12px rgba(0,0,0,.25)",
-        }}>
-          <div style={{padding:"10px 0 14px"}}>
-            {NAV_GROUPS.map(group=>(
-              <div key={group.label}>
-                <div onClick={()=>toggleGroup(group.label)} style={{
-                  display:"flex",alignItems:"center",justifyContent:"space-between",
-                  padding:"9px 16px",cursor:"pointer",userSelect:"none",
-                  color:"#5a9fd4",fontSize:10,fontWeight:700,letterSpacing:"1.2px",textTransform:"uppercase",
-                }}>
-                  <span>{group.label}</span>
-                  <span style={{fontSize:11,color:"#3a6a90",transition:"transform .2s",transform:openGroups[group.label]?"rotate(0deg)":"rotate(-90deg)"}}>▾</span>
-                </div>
-                {openGroups[group.label] && group.items.map(item=>(
-                  <div key={item.id} onClick={()=>setActivePage(item.id)} style={{
-                    display:"flex",alignItems:"center",gap:9,
-                    padding:"8px 16px 8px 26px",cursor:"pointer",
-                    color:activePage===item.id?"#fff":"#9bbddd",
-                    background:activePage===item.id?"linear-gradient(90deg,rgba(37,99,168,.55),rgba(124,58,237,.25))":"transparent",
-                    borderLeft:`3px solid ${activePage===item.id?"#7bc8f0":"transparent"}`,
-                    fontSize:12.5,fontWeight:activePage===item.id?700:400,
-                    transition:"all .12s",
-                  }}>
-                    <span style={{fontSize:15,width:18,textAlign:"center",flexShrink:0}}>{item.icon}</span>
-                    <span>{item.label}</span>
-                  </div>
-                ))}
-              </div>
-            ))}
+        <nav className="kk-nav">
+          {NAV_GROUPS.map(group=>(
+            <div key={group.label}>
+              <button className={`kk-group-h${openGroups[group.label]||rail?"":" closed"}`} onClick={()=>toggleGroup(group.label)} aria-expanded={!!openGroups[group.label]}>
+                <span>{group.label}</span>
+                <span className="chev"><Ico name="chevron" size={13}/></span>
+              </button>
+              {(openGroups[group.label]||rail) && group.items.map(item=>(
+                <button key={item.id} className={`kk-item${activePage===item.id?" active":""}`} onClick={()=>go(item.id)} title={rail?item.label:undefined} aria-current={activePage===item.id?"page":undefined}>
+                  <span className="ico"><Ico e={item.icon} size={16}/></span>
+                  <span className="lbl">{item.label}</span>
+                </button>
+              ))}
+            </div>
+          ))}
+        </nav>
+
+        <button className="kk-rail-toggle" onClick={()=>setRail(r=>!r)} title={rail?"Expand sidebar":"Collapse sidebar"}>
+          {rail ? <Ico name="railOpen" size={16}/> : <><Ico name="railClose" size={15}/> Collapse</>}
+        </button>
+
+        <div className="kk-user">
+          <div className="kk-avatar" onClick={openAccount} title="Account settings">{currentUser.avatar}</div>
+          <div className="kk-user-meta">
+            <div className="kk-user-name">{currentUser.name}</div>
+            <div className="kk-user-role">{currentUser.role}</div>
           </div>
-        </aside>
+          <button className="kk-icon-btn" onClick={openAccount} title="Account settings" aria-label="Account settings"><Ico e="⚙" size={14}/></button>
+          <button className="kk-icon-btn" onClick={logout} title="Logout" aria-label="Logout"><Ico name="logout" size={14}/></button>
+        </div>
+      </aside>
+      {drawerOpen && <div className="kk-overlay" onClick={()=>setDrawerOpen(false)}/>}
 
-        {/* ── Main Content ── */}
-        <main style={{
-          flex:1,overflowY:"auto",padding:"24px 28px",
-          background:"linear-gradient(150deg,#e8f4fd 0%,#eef2ff 45%,#f5f0ff 100%)",
-        }}>
-          {renderPage()}
-        </main>
+      {/* ── Main column ── */}
+      <div className="kk-main">
+        <header className="kk-top">
+          <button className="kk-burger" onClick={()=>setDrawerOpen(true)} aria-label="Open menu"><Ico e="☰" size={18}/></button>
+          <div className="kk-crumbs">
+            <span className="kk-hide-sm">{current?.group}</span>
+            <span className="sep kk-hide-sm">›</span>
+            <b style={{display:"inline-flex",alignItems:"center",gap:6}}><Ico e={current?.icon} size={15}/> {current?.label}</b>
+          </div>
+          <div className="kk-top-actions">
+            <span className="kk-date"><Ico e="📆" size={13}/> {todayLabel}</span>
+            <button className="kk-ghost kk-hide-sm" onClick={()=>go("dashboard")}>Home</button>
+            <button className="kk-ghost" onClick={()=>setShowAbout(true)}>About</button>
+            <button className="kk-ghost" onClick={()=>setShowCmd(true)} aria-label="Jump to page" title="Jump to (Ctrl/⌘ + K)"><Ico e="🔍" size={16}/></button>
+          </div>
+        </header>
+
+        <div className="kk-scroll">
+          <main className="kk-page" key={activePage}>
+            {renderPage()}
+          </main>
+        </div>
       </div>
+
+      {showCmd && <CommandPalette onClose={()=>setShowCmd(false)} onPick={id=>{go(id);setShowCmd(false);}}/>}
 
       {/* ── About Modal ── */}
       {showAbout&&(
         <Modal onClose={()=>setShowAbout(false)}>
-          <div style={{fontSize:36,marginBottom:10,textAlign:"center"}}>🏠</div>
+          <div style={{display:"flex",justifyContent:"center",marginBottom:12}}><span className="kk-ph-ico"><Ico e="🏠" size={22}/></span></div>
           <h2 style={{fontFamily:"Georgia,serif",color:P.navy,fontSize:22,textAlign:"center",marginBottom:16}}>About {appTitle}</h2>
           <p style={{fontSize:13.5,color:P.muted,lineHeight:1.8,marginBottom:12}}>
             {appTitle} is a family home management app built for Nepali households. It brings all household tasks under one roof — bills, chores, groceries, medicines, savings, and more.
@@ -198,7 +239,7 @@ export default function App() {
           <p style={{fontSize:13.5,color:P.muted,lineHeight:1.8,marginBottom:20}}>
             Every family member has their own account and sees the same shared data. All amounts are in <strong style={{color:P.navy}}>NPR</strong>. The app works offline in your browser — no subscription needed.
           </p>
-          <button onClick={()=>setShowAbout(false)} style={{background:P.blue,color:"#fff",border:"none",borderRadius:9,padding:"10px 28px",fontWeight:700,fontSize:13,cursor:"pointer",width:"100%"}}>
+          <button onClick={()=>setShowAbout(false)} style={{background:P.blue,color:"#fff",border:"none",borderRadius:10,padding:"11px 28px",fontWeight:700,fontSize:13,cursor:"pointer",width:"100%"}}>
             Close
           </button>
         </Modal>
@@ -208,7 +249,7 @@ export default function App() {
       {showLogoutModal&&(
         <Modal onClose={()=>setShowLogoutModal(false)} maxWidth={360}>
           <div style={{textAlign:"center"}}>
-            <div style={{fontSize:48,marginBottom:14}}>👋</div>
+            <div style={{display:"flex",justifyContent:"center",marginBottom:14}}><span className="kk-empty-ico" style={{margin:0,color:P.danger,background:"#fdecea"}}><Ico name="logout" size={24}/></span></div>
             <h2 style={{fontFamily:"Georgia,serif",color:P.navy,fontSize:20,marginBottom:10}}>Log Out?</h2>
             <p style={{fontSize:13.5,color:P.muted,marginBottom:26,lineHeight:1.6}}>
               Are you sure you want to log out of <strong style={{color:P.navy}}>{appTitle}</strong>?
@@ -309,16 +350,52 @@ export default function App() {
 }
 
 function Modal({children, onClose, maxWidth=500}) {
+  useEffect(() => {
+    const onKey = e => { if (e.key==="Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
   return (
-    <div style={{position:"fixed",inset:0,background:"rgba(10,20,40,.55)",zIndex:1000,display:"flex",alignItems:"center",justifyContent:"center",padding:20,overflowY:"auto"}}
-      onClick={e=>{if(e.target===e.currentTarget)onClose();}}>
-      <div style={{background:"#fff",borderRadius:20,padding:"32px 28px",maxWidth,width:"100%",boxShadow:"0 24px 64px rgba(0,0,0,.3)",margin:"auto"}}>
+    <div className="kk-modal-back" onClick={e=>{if(e.target===e.currentTarget)onClose();}}>
+      <div className="kk-modal" role="dialog" aria-modal="true" style={{maxWidth}}>
+        <button className="kk-modal-x" onClick={onClose} aria-label="Close"><Ico name="close" size={16}/></button>
         {children}
       </div>
     </div>
   );
 }
 
+function CommandPalette({onClose, onPick}) {
+  const [q,setQ] = useState("");
+  const [sel,setSel] = useState(0);
+  const inputRef = useRef(null);
+  useEffect(() => { inputRef.current?.focus(); }, []);
+  const all = NAV_GROUPS.flatMap(g => g.items.map(i => ({...i, group:g.label})));
+  const list = all.filter(i => (i.label+" "+i.group+" "+i.id).toLowerCase().includes(q.trim().toLowerCase()));
+  const onKey = e => {
+    if (e.key==="Escape") onClose();
+    else if (e.key==="ArrowDown") { e.preventDefault(); setSel(s=>Math.min(s+1,list.length-1)); }
+    else if (e.key==="ArrowUp") { e.preventDefault(); setSel(s=>Math.max(s-1,0)); }
+    else if (e.key==="Enter" && list[sel]) onPick(list[sel].id);
+  };
+  return (
+    <div className="kk-cmd-back" onClick={e=>{if(e.target===e.currentTarget)onClose();}}>
+      <div className="kk-cmd" role="dialog" aria-modal="true" aria-label="Jump to page">
+        <input ref={inputRef} placeholder="Jump to… (bills, chores, medicine)" value={q}
+          onChange={e=>{setQ(e.target.value);setSel(0);}} onKeyDown={onKey}/>
+        <div className="kk-cmd-list">
+          {list.length===0 && <div className="kk-cmd-empty">No page matches “{q}”.</div>}
+          {list.map((i,idx)=>(
+            <button key={i.id} className={`kk-cmd-item${idx===sel?" sel":""}`} onMouseEnter={()=>setSel(idx)} onClick={()=>onPick(i.id)}>
+              <span className="ico"><Ico e={i.icon} size={16}/></span>{i.label}<small>{i.group}</small>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function FieldLabel({children}) {
-  return <label style={{fontSize:11,fontWeight:700,color:P.navy,display:"block",marginBottom:4,letterSpacing:"0.3px"}}>{children}</label>;
+  return <label style={{fontSize:11.5,fontWeight:600,color:P.muted,display:"block",marginBottom:5,letterSpacing:"0.2px"}}>{children}</label>;
 }

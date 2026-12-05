@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { P } from '../constants/palette';
-import { inp, btn, danBtn } from '../constants/styles';
+
+import { inp } from '../constants/styles';
 import { genId } from '../utils/helpers';
-import { Card, Sec, FL, Row, RMain, G2, Badge } from '../components/ui';
+import { FL, Row, RMain, G2, PageHeader, GroupLabel, EmptyState, DelBtn, AddForm, Lead, Ico } from '../components/ui';
 
 export default function ContactsPage({user,sharedData,setSharedData}) {
   const contacts = sharedData.contacts||[];
@@ -11,7 +11,6 @@ export default function ContactsPage({user,sharedData,setSharedData}) {
   const [search,setSearch]=useState("");
 
   const cats=["Service","Medical","Emergency","Landlord","Neighbor","Other"];
-  const catColor={Service:P.blue,Medical:P.purple,Emergency:P.danger,Landlord:P.amber,Neighbor:P.success,Other:P.muted};
 
   const add=()=>{
     if(!form.name||!form.phone)return;
@@ -22,33 +21,42 @@ export default function ContactsPage({user,sharedData,setSharedData}) {
 
   const filtered=contacts.filter(c=>c.name.toLowerCase().includes(search.toLowerCase())||c.phone.includes(search)||c.category.toLowerCase().includes(search.toLowerCase()));
 
+  const [open,setOpen]=useState(contacts.length===0);
+  const tones={Service:"blue",Medical:"purple",Emergency:"red",Landlord:"amber",Neighbor:"green",Other:"muted"};
+  const catIcon={Service:"🔧",Medical:"🏥",Emergency:"⚠️",Landlord:"🏠",Neighbor:"🤝",Other:"👤"};
+
   return (
     <div>
-      <h2 style={{color:P.navy,fontFamily:"Georgia,serif",marginBottom:14}}>📞 Emergency Contacts</h2>
-      <input style={{...inp,marginBottom:14}} placeholder="Search contacts…" value={search} onChange={e=>setSearch(e.target.value)}/>
-      <Card>
-        <Sec>+ Add Contact</Sec>
+      <PageHeader e="📞" title="Emergency Contacts" subtitle="Important numbers for the whole household, one tap away."/>
+      <div className="kk-search">
+        <Ico e="🔍" size={16}/>
+        <input style={{...inp,border:"none",background:"transparent",boxShadow:"none",padding:"12px 4px",fontSize:14}} placeholder="Search contacts…" value={search} onChange={e=>setSearch(e.target.value)} aria-label="Search contacts"/>
+        {search && <button className="kk-del" onClick={()=>setSearch("")} aria-label="Clear search"><Ico name="close" size={14}/></button>}
+      </div>
+      <AddForm title="Add Contact" hint="Doctor, plumber, landlord…" open={open} onToggle={()=>setOpen(o=>!o)} onSubmit={add} submitLabel="Add Contact">
         <G2>
           <div><FL>Name</FL><input style={inp} placeholder="Dr. Sharma…" value={form.name} onChange={e=>setForm(f=>({...f,name:e.target.value}))}/></div>
           <div><FL>Phone</FL><input style={inp} placeholder="+977-…" value={form.phone} onChange={e=>setForm(f=>({...f,phone:e.target.value}))}/></div>
           <div><FL>Category</FL><select style={inp} value={form.category} onChange={e=>setForm(f=>({...f,category:e.target.value}))}>{cats.map(c=><option key={c}>{c}</option>)}</select></div>
           <div><FL>Notes</FL><input style={inp} placeholder="Notes…" value={form.notes} onChange={e=>setForm(f=>({...f,notes:e.target.value}))}/></div>
         </G2>
-        <button style={btn} onClick={add}>Add Contact</button>
-      </Card>
+      </AddForm>
+      {filtered.length===0 && <EmptyState e="📞" title={contacts.length?"No matches":"No contacts yet"} text={contacts.length?`Nothing matches “${search}”.`:"Add the numbers your family might need in a hurry."}/>}
       {cats.map(cat=>{
         const catContacts=filtered.filter(c=>c.category===cat);
         if(!catContacts.length)return null;
         return <div key={cat}>
-          <Sec style={{color:catColor[cat]||P.navy}}>{cat}</Sec>
-          {catContacts.map(c=>(
-            <Row key={c.id}>
-              <div style={{width:38,height:38,borderRadius:"50%",background:catColor[c.category]||P.muted,color:"#fff",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:700,fontSize:13,flexShrink:0}}>{c.name.slice(0,2).toUpperCase()}</div>
-              <RMain title={c.name} sub={`${c.phone}${c.notes?" · "+c.notes:""}`}/>
-              <Badge label={c.category} color={catColor[c.category]||P.muted} bg={P.skyBg}/>
-              <button style={danBtn} onClick={()=>remove(c.id)}>✕</button>
-            </Row>
-          ))}
+          <GroupLabel e={catIcon[cat]} t={tones[cat]} count={catContacts.length}>{cat}</GroupLabel>
+          <div className="kk-card-grid">
+            {catContacts.map(c=>(
+              <Row key={c.id} style={{marginBottom:0}}>
+                <Lead t={tones[c.category]||"muted"} size={42}>{c.name.slice(0,2).toUpperCase()}</Lead>
+                <RMain title={c.name} sub={`${c.phone}${c.notes?" · "+c.notes:""}`}/>
+                <a className="kk-call" href={`tel:${c.phone}`} aria-label={`Call ${c.name}`} title={`Call ${c.phone}`}><Ico e="📞" size={15}/></a>
+                <DelBtn onClick={()=>remove(c.id)} label="Delete contact"/>
+              </Row>
+            ))}
+          </div>
         </div>;
       })}
     </div>
