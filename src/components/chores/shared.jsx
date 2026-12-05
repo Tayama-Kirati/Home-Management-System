@@ -1,4 +1,5 @@
 import { P, COLORS } from '../../constants/palette';
+import { T, Ico } from '../ui/Icon';
 
 export function Avatar({ member, index=0, size=28 }) {
   return (
@@ -15,8 +16,8 @@ export function Chip({ active, onClick, children, color=P.blue }) {
     <button type="button" onClick={onClick} style={{
       background:active?color:"#fff",color:active?"#fff":P.muted,
       border:`1px solid ${active?color:P.lightBlue}`,borderRadius:20,
-      padding:"4px 11px",fontSize:11,fontWeight:600,cursor:"pointer",whiteSpace:"nowrap",
-    }}>{children}</button>
+      padding:"5px 12px",fontSize:11.5,fontWeight:600,cursor:"pointer",whiteSpace:"nowrap",
+    }}><T>{children}</T></button>
   );
 }
 
@@ -40,5 +41,8 @@ export function LoadBar({ minutes, fair, color }) {
 }
 
 export const Empty = ({ children }) => (
-  <div style={{fontSize:13,color:P.muted,textAlign:"center",padding:"28px 0",fontStyle:"italic"}}>{children}</div>
+  <div className="kk-empty" style={{padding:"26px 18px"}}>
+    <span className="kk-empty-ico"><Ico e="📋" size={22}/></span>
+    <div className="kk-empty-x" style={{margin:"0 auto"}}><T>{children}</T></div>
+  </div>
 );

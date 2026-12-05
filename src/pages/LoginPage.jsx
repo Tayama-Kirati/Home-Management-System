@@ -2,6 +2,8 @@ import { useState } from "react";
 import { P } from '../constants/palette';
 import { inp, btn } from '../constants/styles';
 import { FL, PasswordInput } from '../components/ui';
+import AuthArt from '../components/auth/AuthArt';
+import { Ico } from '../components/ui/Icon';
 
 export default function LoginPage({users, onLogin, onGo}) {
   const [email,setEmail] = useState("");
@@ -15,37 +17,42 @@ export default function LoginPage({users, onLogin, onGo}) {
     else setErr("Invalid email or password.");
   };
 
+  const fillDemo = e => { setEmail(e); setPass("1234"); setErr(""); };
+
   return (
-    <div style={{minHeight:"100vh",background:"linear-gradient(135deg,#1a3a5c 0%,#2563a8 50%,#b8d4f0 100%)",display:"flex",alignItems:"center",justifyContent:"center",padding:20}}>
-      <div style={{background:"rgba(255,255,255,.97)",borderRadius:20,padding:"36px 32px",width:"100%",maxWidth:420,boxShadow:"0 20px 60px rgba(0,0,0,.2)"}}>
-        <div style={{textAlign:"center",marginBottom:28}}>
-          <div style={{fontSize:32,marginBottom:4}}>🏠</div>
-          <h1 style={{color:P.navy,fontFamily:"Georgia,serif",fontSize:24,marginBottom:4}}>Welcome Back</h1>
-          <p style={{color:P.muted,fontSize:13}}>Sign in to your KiratiKhim account</p>
-        </div>
-        {err&&<div style={{background:"#fff5f5",border:"1px solid #f0a0a0",borderRadius:8,padding:"8px 12px",fontSize:12,color:P.danger,marginBottom:14}}>{err}</div>}
-        <div style={{marginBottom:12}}>
-          <FL>Email Address</FL>
-          <input style={inp} type="email" placeholder="you@example.com" value={email}
-            onChange={e=>{setEmail(e.target.value);setErr("");}}
-            onKeyDown={e=>e.key==="Enter"&&submit()}/>
-        </div>
-        <div style={{marginBottom:18}}>
-          <FL>Password</FL>
-          <PasswordInput style={inp} placeholder="••••••••" value={pass}
-            onChange={e=>{setPass(e.target.value);setErr("");}}
-            onKeyDown={e=>e.key==="Enter"&&submit()}/>
-        </div>
-        <button style={{...btn,width:"100%",padding:"11px",fontSize:14}} onClick={submit}>Log In</button>
-        <div style={{textAlign:"center",marginTop:16,fontSize:12,color:P.muted}}>
-          Don't have an account?{" "}
-          <span style={{color:P.blue,cursor:"pointer",fontWeight:700}} onClick={()=>onGo("signup")}>Sign Up</span>
-        </div>
-        <div style={{textAlign:"center",marginTop:10,fontSize:12,color:P.muted}}>
-          <span style={{cursor:"pointer"}} onClick={()=>onGo("landing")}>← Back to Home</span>
-        </div>
-        <div style={{marginTop:18,padding:"12px",background:P.skyBg,borderRadius:8,fontSize:11,color:P.muted}}>
-          <b>Demo:</b> aarav@family.com / priya@family.com / riya@family.com — password: <b>1234</b>
+    <div className="kk-auth">
+      <AuthArt title="Welcome home." text="Bills, chores, groceries and medicines — everyone in the family sees the same shared data."/>
+      <div className="kk-auth-form">
+        <div className="kk-auth-card">
+          <button className="kk-back" onClick={()=>onGo("landing")}><Ico name="arrowLeft" size={14} style={{marginRight:4}}/>Back to Home</button>
+          <h1 style={{color:P.navy,fontFamily:"Georgia,serif",fontSize:30,marginBottom:6}}>Welcome Back</h1>
+          <p style={{color:P.muted,fontSize:14,marginBottom:26}}>Sign in to your KiratiKhim account</p>
+          {err&&<div className="kk-error" role="alert"><Ico e="⚠️" size={15}/> {err}</div>}
+          <div style={{marginBottom:14}}>
+            <FL>Email Address</FL>
+            <input style={{...inp,padding:"12px 14px",fontSize:14}} type="email" placeholder="you@example.com" value={email} autoComplete="email"
+              onChange={e=>{setEmail(e.target.value);setErr("");}}
+              onKeyDown={e=>e.key==="Enter"&&submit()}/>
+          </div>
+          <div style={{marginBottom:20}}>
+            <FL>Password</FL>
+            <PasswordInput style={{...inp,padding:"12px 14px",fontSize:14}} placeholder="••••••••" value={pass} autoComplete="current-password"
+              onChange={e=>{setPass(e.target.value);setErr("");}}
+              onKeyDown={e=>e.key==="Enter"&&submit()}/>
+          </div>
+          <button style={{...btn,width:"100%",padding:"13px",fontSize:14.5}} onClick={submit}>Log In</button>
+          <div style={{textAlign:"center",marginTop:18,fontSize:13,color:P.muted}}>
+            Don't have an account?{" "}
+            <button className="kk-link" onClick={()=>onGo("signup")}>Sign Up</button>
+          </div>
+          <div style={{marginTop:26,padding:"14px 16px",background:P.white,border:`1px solid ${P.line}`,borderRadius:12,fontSize:12,color:P.muted}}>
+            <b style={{color:P.navy}}>Demo:</b> aarav@family.com / priya@family.com / riya@family.com — password: <b>1234</b>
+            <div className="kk-demo">
+              {["aarav@family.com","priya@family.com","riya@family.com"].map(d=>(
+                <button key={d} onClick={()=>fillDemo(d)} title="Fill in this demo account">Use {d.split("@")[0]}</button>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     </div>

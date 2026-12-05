@@ -13,9 +13,11 @@ export function PieChart({data, size=150}) {
     const large=a>Math.PI?1:0;
     return {path:`M${cx},${cy} L${x1},${y1} A${r},${r},0,${large},1,${x2},${y2}Z`, color:d.color};
   });
+  const single = data.filter(d=>d.value>0).length===1;
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-      {slices.map((s,i)=><path key={i} d={s.path} fill={s.color} stroke="#fff" strokeWidth={2}/>)}
+      {single && <circle cx={cx} cy={cy} r={r} fill={data.find(d=>d.value>0).color}/>}
+      {!single && slices.map((s,i)=><path key={i} d={s.path} fill={s.color} stroke="#fff" strokeWidth={2}/>)}
       <circle cx={cx} cy={cy} r={r*0.42} fill="#fff"/>
     </svg>
   );

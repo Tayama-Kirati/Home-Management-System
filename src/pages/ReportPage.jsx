@@ -2,7 +2,7 @@ import { useState } from "react";
 import { P } from '../constants/palette';
 import { inp } from '../constants/styles';
 import { today, mk, fmtMonth } from '../utils/helpers';
-import { Card, Sec } from '../components/ui';
+import { PageHeader, Stats, Stat, Panel, Ico } from '../components/ui';
 import { PieChart, Legend, ChartRow, MiniBar } from '../components/charts';
 
 export default function ReportPage({sharedData}) {
@@ -19,41 +19,38 @@ export default function ReportPage({sharedData}) {
 
   return (
     <div>
-      <h2 style={{color:P.navy,fontFamily:"Georgia,serif",marginBottom:14}}>📈 Monthly Report</h2>
-      <div style={{display:"flex",gap:8,marginBottom:14,alignItems:"center",flexWrap:"wrap"}}>
-        <select style={{...inp,width:"auto"}} value={selMonth} onChange={e=>setSelMonth(e.target.value)}>
+      <PageHeader e="📈" title="Monthly Report" subtitle="Where the household money went this month.">
+        <select style={{...inp,width:"auto"}} value={selMonth} onChange={e=>setSelMonth(e.target.value)} aria-label="Month">
           {(months.length?months:[mk(today())]).map(m=><option key={m} value={m}>{fmtMonth(m)}</option>)}
         </select>
+      </PageHeader>
+
+      <div className="kk-total">
+        <div>
+          <div style={{fontSize:13,color:"#cfe3f5"}}>Total Expenses — {fmtMonth(selMonth)}</div>
+          <div style={{fontSize:34,fontWeight:800,margin:"4px 0",letterSpacing:"-.5px"}}>NPR {total.toLocaleString()}</div>
+        </div>
+        <span className="kk-total-ico"><Ico e="📈" size={26}/></span>
       </div>
 
-      <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:10,marginBottom:14}}>
-        {[["🛒 Grocery",grocery,P.success],["💡 Bills",bills,P.amber],["⛽ Gas",gas,P.blue],["🏦 EMI",emi,P.purple]].map(([l,v,c])=>(
-          <div key={l} style={{background:P.skyBg,borderRadius:12,padding:"14px 12px",textAlign:"center",border:`1px solid ${P.lightBlue}`}}>
-            <div style={{fontSize:11,color:P.muted,marginBottom:4}}>{l}</div>
-            <div style={{fontSize:18,fontWeight:700,color:c}}>NPR {v.toLocaleString()}</div>
-          </div>
+      <Stats cols={4}>
+        {[["🛒","Grocery",grocery,"green"],["💡","Bills",bills,"amber"],["⛽","Gas",gas,"blue"],["🏦","EMI",emi,"purple"]].map(([e,l,v,t])=>(
+          <Stat key={l} e={e} label={l} value={`NPR ${v.toLocaleString()}`} t={t} hint={total?`${Math.round(v/total*100)}% of total`:null}/>
         ))}
+      </Stats>
+
+      <div className="kk-card-grid">
+        <Panel e="📊" title="Spending breakdown" style={{margin:0}}>
+          {pieData.length>0 ? <ChartRow pie={<PieChart data={pieData} size={140}/>} legend={<Legend data={pieData}/>}/>
+            : <div style={{fontSize:13,color:P.muted}}>No spending recorded for this month yet.</div>}
+        </Panel>
+        <Panel e="📈" title="Category comparison" style={{margin:0}}>
+          <MiniBar label="Grocery" value={grocery} max={maxBar} color={P.success}/>
+          <MiniBar label="Bills" value={bills} max={maxBar} color={P.amber}/>
+          <MiniBar label="Gas" value={gas} max={maxBar} color={P.blue}/>
+          <MiniBar label="Loans & EMI" value={emi} max={maxBar} color={P.purple}/>
+        </Panel>
       </div>
-
-      <Card style={{textAlign:"center",background:"linear-gradient(135deg,#eaf3fb,#d6e8f7)",border:"1.5px solid #7bb8e8"}}>
-        <div style={{fontSize:13,color:P.muted}}>Total Expenses — {fmtMonth(selMonth)}</div>
-        <div style={{fontSize:28,fontWeight:700,color:P.navy,margin:"6px 0"}}>NPR {total.toLocaleString()}</div>
-      </Card>
-
-      {pieData.length>0 && (
-        <Card>
-          <Sec>Spending breakdown</Sec>
-          <ChartRow pie={<PieChart data={pieData} size={140}/>} legend={<Legend data={pieData}/>}/>
-        </Card>
-      )}
-
-      <Card>
-        <Sec>Category comparison</Sec>
-        <MiniBar label="Grocery" value={grocery} max={maxBar} color={P.success}/>
-        <MiniBar label="Bills" value={bills} max={maxBar} color={P.amber}/>
-        <MiniBar label="Gas" value={gas} max={maxBar} color={P.blue}/>
-        <MiniBar label="Loans & EMI" value={emi} max={maxBar} color={P.purple}/>
-      </Card>
     </div>
   );
 }

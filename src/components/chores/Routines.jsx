@@ -3,7 +3,7 @@ import { P } from '../../constants/palette';
 import { inp, btn, danBtn } from '../../constants/styles';
 import { DAYS, WEEKEND, TIME_SLOTS, CHORE_TEMPLATES, ROUTINE_TEMPLATES, catOf, slotOf } from '../../constants/chores';
 import { genId } from '../../utils/helpers';
-import { Card, Sec, FL, G3 } from '../ui';
+import { Card, Sec, FL, G3, Ico, T } from '../ui';
 import { ChipGroup, Chip, Empty, Avatar } from './shared';
 
 const blank = { name:"", icon:"🔁", timeOfDay:"Morning", days:DAYS, choreIds:[], ownerId:"" };
@@ -47,7 +47,7 @@ export default function Routines({ routines, setRoutines, library, setLibrary, m
       <Card>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:4}}>
           <Sec>{editing ? "✏️ Edit Routine" : "+ New Routine"}</Sec>
-          {!editing && <button onClick={loadTemplates} style={{...btn,background:P.skyBg,color:P.blue,padding:"6px 14px",fontSize:12,border:`1px solid ${P.lightBlue}`}}>✨ Add example routines</button>}
+          {!editing && <button onClick={loadTemplates} style={{...btn,background:P.skyBg,color:P.blue,padding:"6px 14px",fontSize:12,border:`1px solid ${P.lightBlue}`}}><T>{"✨ Add example routines"}</T></button>}
         </div>
         <p style={{fontSize:12,color:P.muted,margin:"0 0 12px",lineHeight:1.5}}>
           A routine groups chores that happen together, e.g. a morning routine or a weekend deep clean.
@@ -57,13 +57,13 @@ export default function Routines({ routines, setRoutines, library, setLibrary, m
           <div><FL>Routine name</FL><input style={inp} placeholder="Morning Routine" value={form.name} onChange={e=>set("name",e.target.value)}/></div>
           <div><FL>Time of day</FL>
             <select style={inp} value={form.timeOfDay} onChange={e=>set("timeOfDay",e.target.value)}>
-              {TIME_SLOTS.map(s=><option key={s.id} value={s.id}>{s.icon} {s.id}</option>)}
+              {TIME_SLOTS.map(s=><option key={s.id} value={s.id}>{s.id}</option>)}
             </select>
           </div>
           <div><FL>Who does it</FL>
             <select style={inp} value={form.ownerId} onChange={e=>set("ownerId",e.target.value)}>
-              <option value="">🤖 Shared: Smart Assign splits it</option>
-              {members.map(m=><option key={m.id} value={m.id}>👤 Always {m.name}</option>)}
+              <option value="">Shared: Smart Assign splits it</option>
+              {members.map(m=><option key={m.id} value={m.id}>Always {m.name}</option>)}
             </select>
           </div>
         </G3>
@@ -95,21 +95,21 @@ export default function Routines({ routines, setRoutines, library, setLibrary, m
           return (
             <Card key={r.id} style={{margin:0,opacity:r.active===false?.55:1,borderTop:`4px solid ${r.active===false?P.lightBlue:P.purple}`}}>
               <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:6}}>
-                <span style={{fontSize:22}}>{r.icon}</span>
+                <span style={{fontSize:22}}><Ico e={r.icon}/></span>
                 <div style={{flex:1}}>
                   <div style={{fontWeight:800,color:P.navy,fontSize:14}}>{r.name}</div>
-                  <div style={{fontSize:11,color:P.muted}}>{slotOf(r.timeOfDay).icon} {r.timeOfDay} · {daysLabel(r.days)} · ~{totalMin(r)} min</div>
+                  <div style={{fontSize:11,color:P.muted}}><Ico e={slotOf(r.timeOfDay).icon}/> {r.timeOfDay} · {daysLabel(r.days)} · ~{totalMin(r)} min</div>
                 </div>
               </div>
               <div style={{display:"flex",alignItems:"center",gap:6,fontSize:11,color:P.muted,marginBottom:8}}>
-                {owner ? <><Avatar member={owner} index={members.indexOf(owner)} size={20}/> Always {owner.name}</> : <>🤖 Shared by the household</>}
+                {owner ? <><Avatar member={owner} index={members.indexOf(owner)} size={20}/> Always {owner.name}</> : <><T>{"🤖 Shared by the household"}</T></>}
               </div>
               <ul style={{margin:"0 0 10px",paddingLeft:18,fontSize:12.5,color:P.navy,lineHeight:1.7}}>
                 {r.choreIds.map(id => byId[id] && <li key={id}>{byId[id].name} <span style={{color:P.muted}}>· {byId[id].minutes}m</span></li>)}
               </ul>
               <div style={{display:"flex",gap:6}}>
                 <Chip active={r.active!==false} color={P.success} onClick={()=>setRoutines(rs=>rs.map(x=>x.id===r.id?{...x,active:x.active===false}:x))}>{r.active===false?"Paused":"Active"}</Chip>
-                <button style={{...danBtn,background:P.blue,padding:"4px 11px",fontSize:11}} onClick={()=>{setForm({...blank,...r,ownerId:r.ownerId||""});setEditing(r.id);}}>Edit</button>
+                <button style={{...danBtn,background:"#e8f1fb",color:P.blue,border:"1px solid #cfe0f3",padding:"4px 11px",fontSize:11}} onClick={()=>{setForm({...blank,...r,ownerId:r.ownerId||""});setEditing(r.id);}}>Edit</button>
                 <button style={{...danBtn,padding:"4px 11px",fontSize:11}} onClick={()=>setRoutines(rs=>rs.filter(x=>x.id!==r.id))}>Delete</button>
               </div>
             </Card>

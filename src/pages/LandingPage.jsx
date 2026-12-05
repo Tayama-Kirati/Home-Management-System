@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { P } from '../constants/palette';
+import { Ico } from '../components/ui/Icon';
 
 const features = [
   { icon:"✅", title:"To-Do & Chores", desc:"Assign tasks and chores to family members, set priorities, and track completion together." },
@@ -13,84 +14,95 @@ const features = [
   { icon:"👨‍👩‍👧", title:"Family Sharing", desc:"Connect with family members. Everyone sees the same data — no more missed bills or forgotten chores." },
 ];
 
+const preview = [
+  { icon:"💡", t:"Electricity bill", s:"Due in 4 days · NPR 1,850", pill:["Pending","#c47d10","#fef3e2"] },
+  { icon:"🧹", t:"Sweep the courtyard", s:"Assigned to Riya", pill:["Today","#2563a8","#e6f0fa"] },
+  { icon:"💊", t:"Ama's evening dose", s:"8:00 PM · 12 left", pill:["Reminder","#7c3aed","#f1eafe"] },
+  { icon:"⛽", t:"Gas cylinder", s:"~9 days remaining", pill:["OK","#1a7a4a","#e2f5eb"] },
+];
+
 export default function LandingPage({ onGo }) {
   const aboutRef = useRef(null);
   const featuresRef = useRef(null);
 
   const scrollTo = (ref) => ref.current?.scrollIntoView({ behavior: "smooth" });
+  const toTop = () => window.scrollTo({ top: 0, behavior: "smooth" });
 
   return (
     <div style={{ fontFamily: "'Segoe UI',system-ui,sans-serif", background: P.white, minHeight: "100vh" }}>
 
       {/* ── Navbar ── */}
-      <nav style={{
-        position: "sticky", top: 0, zIndex: 100,
-        background: "rgba(26,58,92,0.97)", backdropFilter: "blur(8px)",
-        display: "flex", alignItems: "center", padding: "0 32px",
-        boxShadow: "0 2px 16px rgba(0,0,0,.25)", height: 58,
-      }}>
-        <div style={{ color: "#7bc8f0", fontWeight: 900, fontSize: 20, fontFamily: "Georgia,serif", marginRight: "auto", cursor: "pointer" }}
-          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>
-          🏠 KiratiKhim
+      <nav className="kk-pub-nav">
+        <div style={{ color: "#7bc8f0", fontWeight: 900, fontSize: 20, fontFamily: "Georgia,serif", marginRight: "auto", cursor: "pointer", display:"flex", alignItems:"center", gap:10 }}
+          onClick={toTop}>
+          <span className="kk-brand-mark" style={{width:34,height:34}}><Ico e="🏠" size={17}/></span> KiratiKhim
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          <NavLink onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>Home</NavLink>
-          <NavLink onClick={() => scrollTo(featuresRef)}>Features</NavLink>
-          <NavLink onClick={() => scrollTo(aboutRef)}>About</NavLink>
-          <button onClick={() => onGo("login")} style={{ background: "transparent", color: "#9bbddd", border: "1px solid #2563a8", borderRadius: 8, padding: "7px 18px", fontSize: 13, fontWeight: 600, cursor: "pointer", marginLeft: 8 }}>
-            Log In
-          </button>
-          <button onClick={() => onGo("signup")} style={{ background: "#2563a8", color: "#fff", border: "none", borderRadius: 8, padding: "7px 18px", fontSize: 13, fontWeight: 700, cursor: "pointer" }}>
-            Sign Up
-          </button>
+        <div className="kk-pub-links">
+          <button className="kk-pub-link" onClick={toTop}>Home</button>
+          <button className="kk-pub-link" onClick={() => scrollTo(featuresRef)}>Features</button>
+          <button className="kk-pub-link" onClick={() => scrollTo(aboutRef)}>About</button>
+          <button className="kk-btn-outline" style={{ marginLeft: 8 }} onClick={() => onGo("login")}>Log In</button>
+          <button className="kk-btn-solid" style={{ marginLeft: 6 }} onClick={() => onGo("signup")}>Sign Up</button>
         </div>
       </nav>
 
       {/* ── Hero ── */}
-      <section style={{
-        background: "linear-gradient(135deg,#0f2744 0%,#1a3a5c 50%,#2563a8 100%)",
-        padding: "90px 24px 80px", textAlign: "center", color: "#fff",
-      }}>
-        <div style={{ fontSize: 64, marginBottom: 20 }}>🏠</div>
-        <h1 style={{ fontFamily: "Georgia,serif", fontSize: 42, fontWeight: 700, marginBottom: 18, lineHeight: 1.2 }}>
-          Your Family, Organised.
-        </h1>
-        <p style={{ fontSize: 17, color: "#b8d4f0", maxWidth: 560, margin: "0 auto 36px", lineHeight: 1.7 }}>
-          KiratiKhim brings every corner of your household under one roof — bills, chores, groceries, medicines, savings, and more. Built for Nepali families.
-        </p>
-        <div style={{ display: "flex", gap: 14, justifyContent: "center", flexWrap: "wrap" }}>
-          <button onClick={() => onGo("signup")} style={{ background: "#fff", color: "#1a3a5c", border: "none", borderRadius: 10, padding: "14px 36px", fontSize: 15, fontWeight: 700, cursor: "pointer", boxShadow: "0 4px 20px rgba(0,0,0,.2)" }}>
-            Get Started Free
-          </button>
-          <button onClick={() => scrollTo(featuresRef)} style={{ background: "transparent", color: "#fff", border: "2px solid rgba(255,255,255,.4)", borderRadius: 10, padding: "14px 36px", fontSize: 15, fontWeight: 600, cursor: "pointer" }}>
-            See Features
-          </button>
-        </div>
-        <div style={{ marginTop: 52, display: "flex", justifyContent: "center", gap: 40, flexWrap: "wrap" }}>
-          {[["15+","Features"],["Free","To Use"],["🇳🇵","Made for Nepal"]].map(([n,l])=>(
-            <div key={l} style={{ textAlign: "center" }}>
-              <div style={{ fontSize: 26, fontWeight: 800, color: "#fff" }}>{n}</div>
-              <div style={{ fontSize: 12, color: "#7bc8f0", marginTop: 3 }}>{l}</div>
+      <section className="kk-hero">
+        <div className="kk-hero-grid">
+          <div>
+            <div className="kk-eyebrow"><Ico e="🏠" size={13}/> KiratiKhim · Family Home Manager</div>
+            <h1>Your Family, <em>Organised.</em></h1>
+            <p className="lead">
+              KiratiKhim brings every corner of your household under one roof — bills, chores, groceries, medicines, savings, and more. Built for Nepali families.
+            </p>
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+              <button className="kk-btn-white" style={{display:"inline-flex",alignItems:"center",justifyContent:"center",gap:8}} onClick={() => onGo("signup")}>Get Started Free <Ico name="arrowRight" size={16}/></button>
+              <button className="kk-btn-glass" onClick={() => scrollTo(featuresRef)}>See Features</button>
             </div>
-          ))}
+            <div className="kk-stats">
+              {[["15+","Features"],["Free","To Use"],[<Ico key="m" name="mountain" size={26}/>,"Made for Nepal"]].map(([n,l])=>(
+                <div key={l}><div className="n">{n}</div><div className="l">{l}</div></div>
+              ))}
+            </div>
+          </div>
+
+          <div className="kk-preview" aria-hidden="true">
+            <div className="kk-preview-bar"><i/><i/><i/></div>
+            <div style={{ display:"flex", alignItems:"baseline", justifyContent:"space-between", marginBottom:12 }}>
+              <div style={{ fontFamily:"Georgia,serif", fontSize:20, color:P.navy, fontWeight:700 }}>Today at home</div>
+              <div style={{ fontSize:11, color:P.muted }}>Shared with 3 members</div>
+            </div>
+            {preview.map(r=>(
+              <div key={r.t} className="kk-prev-row">
+                <span className="ico"><Ico e={r.icon} size={16}/></span>
+                <div><div className="t">{r.t}</div><div className="s">{r.s}</div></div>
+                <span className="kk-pill" style={{ color:r.pill[1], background:r.pill[2] }}>{r.pill[0]}</span>
+              </div>
+            ))}
+            <div style={{ display:"flex", gap:8, marginTop:12 }}>
+              {[["AS","#2563a8"],["PS","#7c3aed"],["RS","#1a7a4a"]].map(([a,c])=>(
+                <div key={a} style={{ width:30, height:30, borderRadius:"50%", background:c, color:"#fff", fontSize:11, fontWeight:700, display:"grid", placeItems:"center", border:"2px solid #fff", marginLeft:a==="AS"?0:-12 }}>{a}</div>
+              ))}
+              <div style={{ marginLeft:"auto", alignSelf:"center", fontSize:11.5, color:P.muted }}>All amounts in <b style={{ color:P.navy }}>NPR</b></div>
+            </div>
+          </div>
         </div>
       </section>
 
       {/* ── Features ── */}
-      <section ref={featuresRef} style={{ padding: "72px 24px", background: P.skyBg }}>
-        <div style={{ maxWidth: 900, margin: "0 auto" }}>
-          <h2 style={{ fontFamily: "Georgia,serif", color: P.navy, fontSize: 30, textAlign: "center", marginBottom: 8 }}>
-            Everything your household needs
-          </h2>
-          <p style={{ textAlign: "center", color: P.muted, fontSize: 14, marginBottom: 48 }}>
-            One app instead of a dozen spreadsheets, reminders, and sticky notes.
-          </p>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(260px,1fr))", gap: 18 }}>
+      <section ref={featuresRef} className="kk-section" style={{ background: "#f3f6fa" }}>
+        <div className="kk-wrap">
+          <div style={{ maxWidth: 620 }}>
+            <div className="kk-kicker">Features</div>
+            <h2 className="kk-h2">Everything your household needs</h2>
+            <p className="kk-sub">One app instead of a dozen spreadsheets, reminders, and sticky notes.</p>
+          </div>
+          <div className="kk-features">
             {features.map(f => (
-              <div key={f.title} style={{ background: P.white, borderRadius: 14, padding: "22px 20px", border: `1px solid ${P.lightBlue}`, transition: "box-shadow .2s" }}>
-                <div style={{ fontSize: 28, marginBottom: 10 }}>{f.icon}</div>
-                <div style={{ fontWeight: 700, color: P.navy, fontSize: 14, marginBottom: 6 }}>{f.title}</div>
-                <div style={{ fontSize: 12.5, color: P.muted, lineHeight: 1.6 }}>{f.desc}</div>
+              <div key={f.title} className="kk-feature">
+                <div className="ico"><Ico e={f.icon} size={22}/></div>
+                <div className="t">{f.title}</div>
+                <div className="d">{f.desc}</div>
               </div>
             ))}
           </div>
@@ -98,54 +110,41 @@ export default function LandingPage({ onGo }) {
       </section>
 
       {/* ── About ── */}
-      <section ref={aboutRef} style={{ padding: "72px 24px", background: P.white }}>
-        <div style={{ maxWidth: 760, margin: "0 auto" }}>
-          <h2 style={{ fontFamily: "Georgia,serif", color: P.navy, fontSize: 30, marginBottom: 20 }}>
-            About KiratiKhim
-          </h2>
-          <p style={{ fontSize: 14.5, color: P.muted, lineHeight: 1.8, marginBottom: 18 }}>
-            KiratiKhim was built for families who want to stay organised without juggling multiple apps. Managing a household means tracking dozens of things at once — when is the electricity bill due? Who hasn't taken their medicine today? Is the gas cylinder about to run out?
-          </p>
-          <p style={{ fontSize: 14.5, color: P.muted, lineHeight: 1.8, marginBottom: 18 }}>
-            With KiratiKhim, every family member can log in and see the same shared data. Parents can assign chores to children, track the monthly budget, and keep medical records in one place. Children can mark tasks done and see upcoming events.
-          </p>
-          <p style={{ fontSize: 14.5, color: P.muted, lineHeight: 1.8, marginBottom: 36 }}>
-            Amounts are shown in <strong style={{ color: P.navy }}>Nepali Rupees (NPR)</strong>, dates follow local conventions, and the app works fully offline in your browser. No subscription needed — just create an account and start managing your home smarter.
-          </p>
+      <section ref={aboutRef} className="kk-section" style={{ background: P.white }}>
+        <div className="kk-wrap kk-about">
+          <div>
+            <div className="kk-kicker">About</div>
+            <h2 className="kk-h2" style={{ marginBottom: 22 }}>About KiratiKhim</h2>
+            <p>
+              KiratiKhim was built for families who want to stay organised without juggling multiple apps. Managing a household means tracking dozens of things at once — when is the electricity bill due? Who hasn't taken their medicine today? Is the gas cylinder about to run out?
+            </p>
+            <p>
+              With KiratiKhim, every family member can log in and see the same shared data. Parents can assign chores to children, track the monthly budget, and keep medical records in one place. Children can mark tasks done and see upcoming events.
+            </p>
+            <p>
+              Amounts are shown in <strong style={{ color: P.navy }}>Nepali Rupees (NPR)</strong>, dates follow local conventions, and the app works fully offline in your browser. No subscription needed — just create an account and start managing your home smarter.
+            </p>
+          </div>
 
-          <div style={{ background: "linear-gradient(135deg,#1a3a5c,#2563a8)", borderRadius: 16, padding: "32px 28px", color: "#fff", textAlign: "center" }}>
-            <div style={{ fontSize: 24, marginBottom: 10 }}>Ready to get organised?</div>
-            <p style={{ color: "#b8d4f0", fontSize: 13, marginBottom: 22 }}>
+          <div className="kk-cta">
+            <h3>Ready to get organised?</h3>
+            <p>
               Try the demo accounts — aarav@family.com / priya@family.com / riya@family.com — all with password <strong>1234</strong>.
             </p>
-            <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
-              <button onClick={() => onGo("signup")} style={{ background: "#fff", color: "#1a3a5c", border: "none", borderRadius: 9, padding: "11px 30px", fontWeight: 700, fontSize: 14, cursor: "pointer" }}>
-                Create Account
-              </button>
-              <button onClick={() => onGo("login")} style={{ background: "transparent", color: "#fff", border: "2px solid rgba(255,255,255,.4)", borderRadius: 9, padding: "11px 30px", fontWeight: 600, fontSize: 14, cursor: "pointer" }}>
-                Log In
-              </button>
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              <button className="kk-btn-white" style={{ width: "100%", padding: "12px" , fontSize: 14 }} onClick={() => onGo("signup")}>Create Account</button>
+              <button className="kk-btn-glass" style={{ width: "100%", padding: "12px", fontSize: 14 }} onClick={() => onGo("login")}>Log In</button>
             </div>
           </div>
         </div>
       </section>
 
       {/* ── Footer ── */}
-      <footer style={{ background: P.navy, padding: "24px 32px", textAlign: "center" }}>
-        <div style={{ color: "#7bc8f0", fontFamily: "Georgia,serif", fontWeight: 700, fontSize: 16, marginBottom: 6 }}>🏠 KiratiKhim</div>
-        <div style={{ color: "#6b8aa8", fontSize: 12 }}>Your family home, managed together.</div>
+      <footer className="kk-footer">
+        <div style={{ color: "#7bc8f0", fontFamily: "Georgia,serif", fontWeight: 700, fontSize: 18, marginBottom: 6, display:"inline-flex", alignItems:"center", gap:8 }}><Ico e="🏠" size={18}/> KiratiKhim</div>
+        <div style={{ color: "#6b8aa8", fontSize: 12.5 }}>Your family home, managed together.</div>
       </footer>
 
     </div>
-  );
-}
-
-function NavLink({ children, onClick }) {
-  return (
-    <button onClick={onClick} style={{ background: "transparent", color: "#9bbddd", border: "none", padding: "8px 14px", fontSize: 13, fontWeight: 500, cursor: "pointer", borderRadius: 6 }}
-      onMouseEnter={e => e.target.style.color = "#fff"}
-      onMouseLeave={e => e.target.style.color = "#9bbddd"}>
-      {children}
-    </button>
   );
 }

@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { P } from '../constants/palette';
-import { inp, btn, danBtn } from '../constants/styles';
+import { inp } from '../constants/styles';
 import { today, fmt, genId } from '../utils/helpers';
-import { Card, Sec, FL, Row, RMain, G2, Badge } from '../components/ui';
+import { FL, Row, RMain, G2, Badge, PageHeader, Panel, GroupLabel, EmptyState, DelBtn, AddForm, Lead, Ico } from '../components/ui';
 import PhotoStore from '../components/ui/PhotoStore';
 import { PieChart } from '../components/charts';
 
@@ -25,54 +25,64 @@ export default function WaterPage({user,sharedData,setSharedData}) {
   const daysLeft=avgDailyUse>0?Math.round(tankSize*lastPct/100/avgDailyUse):null;
   const pieData=[{label:"Used",value:100-lastPct,color:P.blue},{label:"Remaining",value:lastPct,color:P.lightBlue}].filter(d=>d.value>0);
 
+  const [open,setOpen]=useState(logs.length===0);
+  const levels=[["Full",100],["75",75],["Half",50],["25",25],["Low",10],["Empty",0]];
+
   return (
     <div>
-      <h2 style={{color:P.navy,fontFamily:"Georgia,serif",marginBottom:14}}>💧 Water Tracker</h2>
-      <div style={{display:"flex",gap:14,alignItems:"center",marginBottom:14,flexWrap:"wrap"}}>
-        <div>
-          <PieChart data={pieData} size={130}/>
-          <div style={{textAlign:"center",fontSize:12,color:P.navy,fontWeight:700,marginTop:4}}>{lastPct}% Full</div>
+      <PageHeader e="💧" title="Water Tracker" subtitle="Log the tank level and get warned before it runs dry."/>
+      {last&&last.level==="Low"&&<div className="kk-alert red"><Ico e="⚠️" size={18}/> Tank level is LOW! Arrange water refill soon.</div>}
+      <div className="kk-hero-card" style={{display:"flex",gap:22,alignItems:"center",flexWrap:"wrap"}}>
+        <div className="kk-tank" aria-label={`Tank ${lastPct}% full`}>
+          <div className="kk-tank-fill" style={{height:`${lastPct}%`,background:lastPct<=25?"linear-gradient(180deg,#f19a8f,#c0392b)":"linear-gradient(180deg,#7bc8f0,#2563a8)"}}/>
+          <span>{lastPct}%</span>
         </div>
-        <div style={{flex:1}}>
-          <Card style={{margin:0}}>
-            <div style={{fontSize:12,color:P.muted}}>Tank Size</div>
-            <div style={{display:"flex",gap:8,alignItems:"center",marginBottom:8}}>
-              <input type="number" style={{...inp,width:90}} value={tankSize} onChange={e=>setTankSize(parseInt(e.target.value)||1000)}/>
-              <span style={{fontSize:12,color:P.muted}}>liters</span>
+        <div style={{flex:1,minWidth:220}}>
+          <div style={{fontWeight:800,color:P.navy,fontSize:16,marginBottom:2}}>{lastPct}% Full</div>
+          <div style={{fontSize:12.5,color:P.muted,marginBottom:12}}>{last?`Last logged ${fmt(last.date)} by ${last.loggedBy}`:"No readings yet"}</div>
+          <div style={{display:"flex",gap:18,flexWrap:"wrap"}}>
+            <div>
+              <FL>Tank Size</FL>
+              <div style={{display:"flex",gap:6,alignItems:"center"}}>
+                <input type="number" style={{...inp,width:100}} value={tankSize} onChange={e=>setTankSize(parseInt(e.target.value)||1000)}/>
+                <span style={{fontSize:12,color:P.muted}}>liters</span>
+              </div>
             </div>
-            {daysLeft!==null&&<div style={{fontSize:12,color:P.navy}}>Est. <b style={{color:daysLeft<3?P.danger:P.success}}>{daysLeft} days</b> of water left</div>}
-            {avgDailyUse>0&&<div style={{fontSize:11,color:P.muted}}>Avg daily use: {avgDailyUse}L</div>}
-          </Card>
+            {daysLeft!==null&&<div><FL>Estimate</FL><div style={{fontSize:14,color:P.navy,paddingTop:8}}>Est. <b style={{color:daysLeft<3?P.danger:P.success}}>{daysLeft} days</b> of water left</div></div>}
+            {avgDailyUse>0&&<div><FL>Avg daily use</FL><div style={{fontSize:14,color:P.navy,paddingTop:8,fontWeight:700}}>{avgDailyUse}L</div></div>}
+          </div>
         </div>
+        <div style={{width:130}}><PieChart data={pieData} size={120}/></div>
       </div>
-      {last&&last.level==="Low"&&<div style={{background:"#fff5f5",border:"1.5px solid #f0a0a0",borderRadius:10,padding:"10px 14px",fontSize:12,color:P.danger,fontWeight:700,marginBottom:12}}>⚠️ Tank level is LOW! Arrange water refill soon.</div>}
-      <Card>
-        <Sec>Log Water Level</Sec>
+      <AddForm title="Log Water Level" hint="Tap the level you see" open={open} onToggle={()=>setOpen(o=>!o)} onSubmit={add} submitLabel="Log">
+        <FL>Tank Level</FL>
+        <div className="kk-level-pick">
+          {levels.map(([l,pct])=>(
+            <button key={l} className={form.level===l?"on":""} onClick={()=>setForm(f=>({...f,level:l}))}>
+              <span className="bar"><span style={{height:`${pct}%`}}/></span>{l==="75"||l==="25"?l+"%":l}
+            </button>
+          ))}
+        </div>
         <G2>
           <div><FL>Date</FL><input type="date" style={inp} value={form.date} onChange={e=>setForm(f=>({...f,date:e.target.value}))}/></div>
-          <div><FL>Tank Level</FL><select style={inp} value={form.level} onChange={e=>setForm(f=>({...f,level:e.target.value}))}><option>Full</option><option>75</option><option>Half</option><option>25</option><option>Low</option><option>Empty</option></select></div>
           <div><FL>Liters Used (optional)</FL><input type="number" style={inp} value={form.liters} onChange={e=>setForm(f=>({...f,liters:e.target.value}))}/></div>
           <div><FL>Refill Cost (NPR)</FL><input type="number" style={inp} value={form.cost} onChange={e=>setForm(f=>({...f,cost:e.target.value}))}/></div>
+          <div><FL>Notes</FL><input style={inp} placeholder="Notes…" value={form.notes} onChange={e=>setForm(f=>({...f,notes:e.target.value}))}/></div>
         </G2>
-        <input style={{...inp,marginBottom:10}} placeholder="Notes…" value={form.notes} onChange={e=>setForm(f=>({...f,notes:e.target.value}))}/>
-        <button style={btn} onClick={add}>Log</button>
-      </Card>
-      <Sec>Water Log History</Sec>
+      </AddForm>
+      <GroupLabel e="📋" count={logs.length}>Water Log History</GroupLabel>
+      {logs.length===0 && <EmptyState e="💧" title="No water logs yet" text="Log the tank level whenever you check it."/>}
       {logs.slice().sort((a,b)=>a.date>b.date?-1:1).map(l=>(
         <Row key={l.id}>
-          <span style={{fontSize:20}}>💧</span>
-          <RMain title={`${fmt(l.date)} — ${l.level} tank`} sub={`${l.liters?l.liters+"L used · ":""}{l.cost?"NPR "+l.cost+" refill · ":""}{l.loggedBy}`}/>
+          <Lead e="💧" t={l.level==="Low"||l.level==="Empty"?"red":"blue"}/>
+          <RMain title={`${fmt(l.date)} — ${l.level} tank`} sub={`${l.liters?l.liters+"L used · ":""}${l.cost?"NPR "+l.cost+" refill · ":""}${l.loggedBy}${l.notes?" · "+l.notes:""}`}/>
           <Badge label={l.level} color={P.blue} bg={P.skyBg}/>
-          <button style={danBtn} onClick={()=>remove(l.id)}>✕</button>
+          <DelBtn onClick={()=>remove(l.id)} label="Delete log"/>
         </Row>
       ))}
-      <Card style={{marginTop:12}}>
-        <PhotoStore
-          photos={sharedData.waterPhotos||[]}
-          onChange={photos=>setSharedData(d=>({...d,waterPhotos:photos}))}
-          title="📷 Water Bills & Documents"
-        />
-      </Card>
+      <Panel style={{marginTop:16}}>
+        <PhotoStore photos={sharedData.waterPhotos||[]} onChange={photos=>setSharedData(d=>({...d,waterPhotos:photos}))} title="📷 Water Bills & Documents"/>
+      </Panel>
     </div>
   );
 }

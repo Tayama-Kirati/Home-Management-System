@@ -3,7 +3,7 @@ import { P } from '../../constants/palette';
 import { inp, btn, danBtn } from '../../constants/styles';
 import { DAYS, CATEGORIES, catOf } from '../../constants/chores';
 import { genId } from '../../utils/helpers';
-import { Card, Sec, FL, Badge } from '../ui';
+import { Card, Sec, FL, Badge, T } from '../ui';
 import { ChipGroup, Chip, Avatar } from './shared';
 
 const catIds = CATEGORIES.map(c=>c.id);
@@ -38,7 +38,7 @@ export default function MemberPrefs({ members, setSharedData }) {
   return (
     <div>
       <Card>
-        <Sec>👪 Who helps around the house?</Sec>
+        <Sec><T>{"👪 Who helps around the house?"}</T></Sec>
         <p style={{fontSize:12,color:P.muted,margin:"0 0 12px",lineHeight:1.6}}>
           Smart Assign uses each person's <b>age</b> (to skip chores they're too young for and to give younger children a lighter share),
           the <b>chore types they like or dislike</b>, the <b>days they're free</b>, and an optional <b>daily time limit</b>, for example during exams.
@@ -69,11 +69,11 @@ export default function MemberPrefs({ members, setSharedData }) {
             <div><FL>Available days</FL><ChipGroup options={DAYS} value={m.availableDays} onChange={v=>patchProfile(m.id,{availableDays:v})} render={d=>d.slice(0,3)}/></div>
           </div>
           <div style={{marginBottom:10}}>
-            <FL>👍 Likes doing</FL>
+            <FL><T>{"👍 Likes doing"}</T></FL>
             <ChipGroup options={catIds} value={m.likes} onChange={v=>setLikes(m,v)} color={P.success} render={catLabel}/>
           </div>
           <div>
-            <FL>👎 Prefers to avoid</FL>
+            <FL><T>{"👎 Prefers to avoid"}</T></FL>
             <ChipGroup options={catIds} value={m.dislikes} onChange={v=>setDislikes(m,v)} color={P.danger} render={catLabel}/>
           </div>
         </Card>
